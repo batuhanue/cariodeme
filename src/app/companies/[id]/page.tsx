@@ -20,21 +20,21 @@ import { PlusCircle, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 const CompanySchema = z.object({
-  code: z.string().min(1, "Company code is required."),
-  name: z.string().min(1, "Company name is required."),
+  code: z.string().min(1, "Firma kodu zorunludur."),
+  name: z.string().min(1, "Firma adı zorunludur."),
   taxId: z.string().optional(),
   taxOffice: z.string().optional(),
   contactName: z.string().optional(),
   phone: z.string().optional(),
-  email: z.string().email("Invalid email address.").optional().or(z.literal('')),
+  email: z.string().email("Geçersiz e-posta adresi.").optional().or(z.literal('')),
   dueDay: z.coerce.number().min(1).max(31).optional(),
   address: z.string().optional(),
 });
 type CompanyFormValues = z.infer<typeof CompanySchema>;
 
 const IbanSchema = z.object({
-  bankName: z.string().min(1, "Bank name is required."),
-  iban: z.string().min(26, "IBAN must be valid.").max(34),
+  bankName: z.string().min(1, "Banka adı zorunludur."),
+  iban: z.string().min(26, "IBAN geçerli olmalıdır.").max(34),
 });
 type IbanFormValues = z.infer<typeof IbanSchema>;
 
@@ -63,7 +63,7 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
       setCompany(companyData);
       companyForm.reset(companyData);
     } else {
-      toast({ variant: "destructive", title: "Error", description: "Company not found." });
+      toast({ variant: "destructive", title: "Hata", description: "Firma bulunamadı." });
       router.push('/companies');
     }
   };
@@ -82,10 +82,10 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
     setIsLoading(true);
     try {
       await updateCompany(params.id, values);
-      toast({ title: "Success", description: "Company updated." });
+      toast({ title: "Başarılı", description: "Firma güncellendi." });
       fetchCompanyData(); // re-fetch to get updatedAt
     } catch (error) {
-      toast({ variant: "destructive", title: "Error", description: "Failed to update company." });
+      toast({ variant: "destructive", title: "Hata", description: "Firma güncellenemedi." });
     }
     setIsLoading(false);
   };
@@ -94,24 +94,24 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
     setIsLoading(true);
     try {
         await createCompanyIban(params.id, values);
-        toast({ title: "Success", description: "IBAN added." });
+        toast({ title: "Başarılı", description: "IBAN eklendi." });
         ibanForm.reset();
         setIbanDialogOpen(false);
         fetchIbans();
     } catch(error) {
-        toast({ variant: "destructive", title: "Error", description: "Failed to add IBAN." });
+        toast({ variant: "destructive", title: "Hata", description: "IBAN eklenemedi." });
     }
     setIsLoading(false);
   }
 
   const handleDeleteIban = async (ibanId: string) => {
-    if (confirm("Are you sure you want to delete this IBAN?")) {
+    if (confirm("Bu IBAN'ı silmek istediğinizden emin misiniz?")) {
         try {
             await deleteCompanyIban(params.id, ibanId);
-            toast({ title: "Success", description: "IBAN deleted." });
+            toast({ title: "Başarılı", description: "IBAN silindi." });
             fetchIbans();
         } catch(error) {
-            toast({ variant: "destructive", title: "Error", description: "Failed to delete IBAN." });
+            toast({ variant: "destructive", title: "Hata", description: "IBAN silinemedi." });
         }
     }
   }
@@ -124,34 +124,34 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
       <h1 className="text-3xl font-bold">{company.name}</h1>
       <Tabs defaultValue="details">
         <TabsList>
-          <TabsTrigger value="details">Company Details</TabsTrigger>
-          <TabsTrigger value="ibans">IBANs</TabsTrigger>
+          <TabsTrigger value="details">Firma Detayları</TabsTrigger>
+          <TabsTrigger value="ibans">IBAN'lar</TabsTrigger>
         </TabsList>
         <TabsContent value="details">
           <Form {...companyForm}>
             <form onSubmit={companyForm.handleSubmit(onCompanySubmit)}>
               <Card>
                 <CardHeader>
-                  <CardTitle>Company Information</CardTitle>
-                  <CardDescription>Created on {company.createdAt.toLocaleDateString()}</CardDescription>
+                  <CardTitle>Firma Bilgileri</CardTitle>
+                  <CardDescription>Oluşturulma tarihi {company.createdAt.toLocaleDateString()}</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {/* Form fields here */}
-                    <FormField control={companyForm.control} name="name" render={({ field }) => ( <FormItem><FormLabel>Company Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={companyForm.control} name="code" render={({ field }) => ( <FormItem><FormLabel>Company Code</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={companyForm.control} name="taxId" render={({ field }) => ( <FormItem><FormLabel>Tax ID</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={companyForm.control} name="taxOffice" render={({ field }) => ( <FormItem><FormLabel>Tax Office</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={companyForm.control} name="contactName" render={({ field }) => ( <FormItem><FormLabel>Contact Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={companyForm.control} name="phone" render={({ field }) => ( <FormItem><FormLabel>Phone</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={companyForm.control} name="email" render={({ field }) => ( <FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={companyForm.control} name="dueDay" render={({ field }) => ( <FormItem><FormLabel>Due Day</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={companyForm.control} name="address" render={({ field }) => ( <FormItem className="md:col-span-2"><FormLabel>Address</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={companyForm.control} name="name" render={({ field }) => ( <FormItem><FormLabel>Firma Adı</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={companyForm.control} name="code" render={({ field }) => ( <FormItem><FormLabel>Firma Kodu</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={companyForm.control} name="taxId" render={({ field }) => ( <FormItem><FormLabel>Vergi Numarası</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={companyForm.control} name="taxOffice" render={({ field }) => ( <FormItem><FormLabel>Vergi Dairesi</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={companyForm.control} name="contactName" render={({ field }) => ( <FormItem><FormLabel>Yetkili Adı</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={companyForm.control} name="phone" render={({ field }) => ( <FormItem><FormLabel>Telefon</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={companyForm.control} name="email" render={({ field }) => ( <FormItem><FormLabel>E-posta</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={companyForm.control} name="dueDay" render={({ field }) => ( <FormItem><FormLabel>Vade Günü</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={companyForm.control} name="address" render={({ field }) => ( <FormItem className="md:col-span-2"><FormLabel>Adres</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>)} />
                   </div>
                 </CardContent>
                 <CardFooter className="flex gap-2">
-                  <Button type="submit" disabled={isLoading}>{isLoading ? 'Saving...' : 'Save Changes'}</Button>
-                  <Button variant="ghost" asChild><Link href="/companies">Back to List</Link></Button>
+                  <Button type="submit" disabled={isLoading}>{isLoading ? 'Kaydediliyor...' : 'Değişiklikleri Kaydet'}</Button>
+                  <Button variant="ghost" asChild><Link href="/companies">Listeye Geri Dön</Link></Button>
                 </CardFooter>
               </Card>
             </form>
@@ -161,18 +161,18 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
           <Card>
             <CardHeader>
                 <div className="flex justify-between items-center">
-                    <CardTitle>Bank Accounts (IBAN)</CardTitle>
+                    <CardTitle>Banka Hesapları (IBAN)</CardTitle>
                     <Dialog open={isIbanDialogOpen} onOpenChange={setIbanDialogOpen}>
                         <DialogTrigger asChild>
-                            <Button size="sm"><PlusCircle className="mr-2 h-4 w-4"/> Add IBAN</Button>
+                            <Button size="sm"><PlusCircle className="mr-2 h-4 w-4"/> IBAN Ekle</Button>
                         </DialogTrigger>
                         <DialogContent>
-                            <DialogHeader><DialogTitle>New IBAN</DialogTitle></DialogHeader>
+                            <DialogHeader><DialogTitle>Yeni IBAN</DialogTitle></DialogHeader>
                             <Form {...ibanForm}>
                                 <form onSubmit={ibanForm.handleSubmit(onIbanSubmit)} className="space-y-4">
-                                    <FormField control={ibanForm.control} name="bankName" render={({ field }) => ( <FormItem><FormLabel>Bank Name</FormLabel><FormControl><Input placeholder="Akbank" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                                    <FormField control={ibanForm.control} name="bankName" render={({ field }) => ( <FormItem><FormLabel>Banka Adı</FormLabel><FormControl><Input placeholder="Akbank" {...field} /></FormControl><FormMessage /></FormItem>)} />
                                     <FormField control={ibanForm.control} name="iban" render={({ field }) => ( <FormItem><FormLabel>IBAN</FormLabel><FormControl><Input placeholder="TR..." {...field} /></FormControl><FormMessage /></FormItem>)} />
-                                    <Button type="submit" disabled={isLoading}>{isLoading ? 'Adding...' : 'Add IBAN'}</Button>
+                                    <Button type="submit" disabled={isLoading}>{isLoading ? 'Ekleniyor...' : 'IBAN Ekle'}</Button>
                                 </form>
                             </Form>
                         </DialogContent>
@@ -183,9 +183,9 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Bank Name</TableHead>
+                    <TableHead>Banka Adı</TableHead>
                     <TableHead>IBAN</TableHead>
-                    <TableHead><span className="sr-only">Actions</span></TableHead>
+                    <TableHead><span className="sr-only">İşlemler</span></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -196,12 +196,12 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
                       <TableCell className="text-right">
                         <Button variant="ghost" size="icon" onClick={() => handleDeleteIban(iban.id)}>
                             <Trash2 className="h-4 w-4" />
-                            <span className="sr-only">Delete</span>
+                            <span className="sr-only">Sil</span>
                         </Button>
                       </TableCell>
                     </TableRow>
                   )) : (
-                    <TableRow><TableCell colSpan={3} className="h-24 text-center">No IBANs added yet.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={3} className="h-24 text-center">Henüz IBAN eklenmemiş.</TableCell></TableRow>
                   )}
                 </TableBody>
               </Table>

@@ -36,26 +36,26 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold">Dashboard</h1>
+      <h1 className="text-3xl font-bold">Gösterge Paneli</h1>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <KpiCard title="Total Amount" value={fmt(kpi.total)} icon={DollarSign} />
-        <KpiCard title="Approved" value={fmt(kpi.approved)} icon={DollarSign} />
-        <KpiCard title="Pending" value={fmt(kpi.pending)} icon={Hourglass} />
-        <KpiCard title="Companies" value={String(kpi.companies)} icon={Building} />
+        <KpiCard title="Toplam Tutar" value={fmt(kpi.total)} icon={DollarSign} />
+        <KpiCard title="Onaylanmış" value={fmt(kpi.approved)} icon={DollarSign} />
+        <KpiCard title="Beklemede" value={fmt(kpi.pending)} icon={Hourglass} />
+        <KpiCard title="Firmalar" value={String(kpi.companies)} icon={Building} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
           <CardHeader>
-            <CardTitle>Bank Totals</CardTitle>
+            <CardTitle>Banka Toplamları</CardTitle>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Bank</TableHead>
-                  <TableHead className="text-right">Count</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
+                  <TableHead>Banka</TableHead>
+                  <TableHead className="text-right">Adet</TableHead>
+                  <TableHead className="text-right">Tutar</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -72,14 +72,14 @@ export default function Dashboard() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Top Companies</CardTitle>
+            <CardTitle>En Çok Ödeme Yapılan Firmalar</CardTitle>
           </CardHeader>
           <CardContent>
              <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Company</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
+                  <TableHead>Firma</TableHead>
+                  <TableHead className="text-right">Tutar</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -101,7 +101,7 @@ export default function Dashboard() {
 function DashboardSkeleton() {
     return (
         <div className="space-y-6">
-            <h1 className="text-3xl font-bold">Dashboard</h1>
+            <h1 className="text-3xl font-bold">Gösterge Paneli</h1>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <Skeleton className="h-28" />
                 <Skeleton className="h-28" />

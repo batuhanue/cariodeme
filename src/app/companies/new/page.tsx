@@ -14,13 +14,13 @@ import { useState } from "react";
 import { Textarea } from "@/components/ui/textarea";
 
 const Schema = z.object({
-  code: z.string().min(1, "Company code is required."),
-  name: z.string().min(1, "Company name is required."),
+  code: z.string().min(1, "Firma kodu zorunludur."),
+  name: z.string().min(1, "Firma adı zorunludur."),
   taxId: z.string().optional(),
   taxOffice: z.string().optional(),
   contactName: z.string().optional(),
   phone: z.string().optional(),
-  email: z.string().email("Invalid email address.").optional().or(z.literal('')),
+  email: z.string().email("Geçersiz e-posta adresi.").optional().or(z.literal('')),
   dueDay: z.coerce.number().min(1).max(31).optional(),
   address: z.string().optional(),
 });
@@ -44,94 +44,94 @@ export default function NewCompanyPage() {
     setIsLoading(true);
     try {
       await createCompany(values);
-      toast({ title: "Success", description: "Company created." });
+      toast({ title: "Başarılı", description: "Firma oluşturuldu." });
       router.push(`/companies`);
     } catch (error) {
-      toast({ variant: "destructive", title: "Error", description: "Failed to create company." });
+      toast({ variant: "destructive", title: "Hata", description: "Firma oluşturulamadı." });
       setIsLoading(false);
     }
   };
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold">New Company</h1>
+      <h1 className="text-3xl font-bold">Yeni Firma</h1>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <Card>
             <CardHeader>
-                <CardTitle>Company Information</CardTitle>
+                <CardTitle>Firma Bilgileri</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <FormField control={form.control} name="name" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Company Name</FormLabel>
-                    <FormControl><Input placeholder="Acme Inc." {...field} /></FormControl>
+                    <FormLabel>Firma Adı</FormLabel>
+                    <FormControl><Input placeholder="Acme A.Ş." {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
                 <FormField control={form.control} name="code" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Company Code</FormLabel>
+                    <FormLabel>Firma Kodu</FormLabel>
                     <FormControl><Input placeholder="ACM001" {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
                 <FormField control={form.control} name="taxId" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Tax ID</FormLabel>
+                    <FormLabel>Vergi Numarası</FormLabel>
                     <FormControl><Input placeholder="1234567890" {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
                 <FormField control={form.control} name="taxOffice" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Tax Office</FormLabel>
+                    <FormLabel>Vergi Dairesi</FormLabel>
                     <FormControl><Input placeholder="Maslak" {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
                 <FormField control={form.control} name="contactName" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Contact Name</FormLabel>
+                    <FormLabel>Yetkili Adı</FormLabel>
                     <FormControl><Input placeholder="Jane Doe" {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
                 <FormField control={form.control} name="phone" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Phone</FormLabel>
+                    <FormLabel>Telefon</FormLabel>
                     <FormControl><Input placeholder="+90 555 123 4567" {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
                 <FormField control={form.control} name="email" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Email</FormLabel>
-                    <FormControl><Input type="email" placeholder="contact@acme.com" {...field} /></FormControl>
+                    <FormLabel>E-posta</FormLabel>
+                    <FormControl><Input type="email" placeholder="iletisim@acme.com" {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
                 <FormField control={form.control} name="dueDay" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Due Day of Month</FormLabel>
-                    <FormControl><Input type="number" min="1" max="31" placeholder="e.g. 15" {...field} /></FormControl>
+                    <FormLabel>Vade Günü</FormLabel>
+                    <FormControl><Input type="number" min="1" max="31" placeholder="örn. 15" {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
                  <FormField control={form.control} name="address" render={({ field }) => (
                   <FormItem className="md:col-span-2">
-                    <FormLabel>Address</FormLabel>
-                    <FormControl><Textarea placeholder="123 Main St, Anytown..." {...field} /></FormControl>
+                    <FormLabel>Adres</FormLabel>
+                    <FormControl><Textarea placeholder="123 Ana Cad, Herhangibiryer..." {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
               </div>
             </CardContent>
             <CardFooter className="flex gap-2">
-              <Button type="submit" disabled={isLoading}>{isLoading ? 'Saving...' : 'Save Company'}</Button>
+              <Button type="submit" disabled={isLoading}>{isLoading ? 'Kaydediliyor...' : 'Firmayı Kaydet'}</Button>
               <Button variant="ghost" asChild>
-                <Link href="/companies">Cancel</Link>
+                <Link href="/companies">İptal</Link>
               </Button>
             </CardFooter>
           </Card>

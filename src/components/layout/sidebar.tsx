@@ -28,10 +28,10 @@ import { useFirebase } from '@/firebase';
 import { cn } from '@/lib/utils';
 
 const navItems = [
-  { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-  { href: '/payments', icon: DollarSign, label: 'Payments' },
-  { href: '/companies', icon: Building, label: 'Companies' },
-  { href: '/settings', icon: Settings, label: 'Settings' },
+  { href: '/dashboard', icon: LayoutDashboard, label: 'Gösterge Paneli' },
+  { href: '/payments', icon: DollarSign, label: 'Ödemeler' },
+  { href: '/companies', icon: Building, label: 'Firmalar' },
+  { href: '/settings', icon: Settings, label: 'Ayarlar' },
 ];
 
 export function Sidebar() {
@@ -104,7 +104,7 @@ export function Sidebar() {
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleLogout}>
               <LogOut className="mr-2 h-4 w-4" />
-              <span>Log out</span>
+              <span>Çıkış Yap</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

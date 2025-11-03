@@ -16,8 +16,8 @@ import { useToast } from '@/hooks/use-toast';
 import { DollarSign } from 'lucide-react';
 
 const loginSchema = z.object({
-  email: z.string().email({ message: 'Invalid email address.' }),
-  password: z.string().min(6, { message: 'Password must be at least 6 characters.' }),
+  email: z.string().email({ message: 'Geçersiz e-posta adresi.' }),
+  password: z.string().min(6, { message: 'Şifre en az 6 karakter olmalıdır.' }),
 });
 
 type LoginFormValues = z.infer<typeof loginSchema>;
@@ -44,8 +44,8 @@ export default function LoginPage() {
     } catch (error) {
       toast({
         variant: 'destructive',
-        title: 'Login Failed',
-        description: error.message || 'An unexpected error occurred.',
+        title: 'Giriş Başarısız',
+        description: 'E-posta veya şifre hatalı.',
       });
       setIsLoading(false);
     }
@@ -59,7 +59,7 @@ export default function LoginPage() {
                 <DollarSign className="w-12 h-12 text-primary"/>
             </div>
           <CardTitle className="text-2xl">CariÖdeme</CardTitle>
-          <CardDescription>Enter your credentials to access your account</CardDescription>
+          <CardDescription>Hesabınıza erişmek için bilgilerinizi girin</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -69,9 +69,9 @@ export default function LoginPage() {
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Email</FormLabel>
+                    <FormLabel>E-posta</FormLabel>
                     <FormControl>
-                      <Input placeholder="name@example.com" {...field} />
+                      <Input placeholder="ornek@example.com" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -82,7 +82,7 @@ export default function LoginPage() {
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Password</FormLabel>
+                    <FormLabel>Şifre</FormLabel>
                     <FormControl>
                       <Input type="password" placeholder="••••••••" {...field} />
                     </FormControl>
@@ -91,7 +91,7 @@ export default function LoginPage() {
                 )}
               />
               <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? 'Signing In...' : 'Sign In'}
+                {isLoading ? 'Giriş Yapılıyor...' : 'Giriş Yap'}
               </Button>
             </form>
           </Form>

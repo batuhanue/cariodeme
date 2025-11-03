@@ -43,11 +43,11 @@ function CompaniesPageContent() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">Companies</h1>
+        <h1 className="text-3xl font-bold">Firmalar</h1>
         <Link href="/companies/new" passHref>
           <Button>
             <PlusCircle className="mr-2 h-4 w-4" />
-            New Company
+            Yeni Firma
           </Button>
         </Link>
       </div>
@@ -58,7 +58,7 @@ function CompaniesPageContent() {
             <div className="relative flex-1">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input 
-                placeholder="Search by name or code..." 
+                placeholder="Ada veya koda göre ara..." 
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
@@ -72,11 +72,11 @@ function CompaniesPageContent() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Code</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Phone</TableHead>
-                  <TableHead><span className="sr-only">Actions</span></TableHead>
+                  <TableHead>Kod</TableHead>
+                  <TableHead>İsim</TableHead>
+                  <TableHead>E-posta</TableHead>
+                  <TableHead>Telefon</TableHead>
+                  <TableHead><span className="sr-only">İşlemler</span></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -95,7 +95,7 @@ function CompaniesPageContent() {
                       <TableCell>{c.phone || "—"}</TableCell>
                       <TableCell className="text-right">
                         <Button asChild variant="ghost" size="sm">
-                          <Link href={`/companies/${c.id}`}>View</Link>
+                          <Link href={`/companies/${c.id}`}>Görüntüle</Link>
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -103,7 +103,7 @@ function CompaniesPageContent() {
                 ) : (
                   <TableRow>
                     <TableCell colSpan={5} className="h-24 text-center">
-                      No companies found.
+                      Firma bulunamadı.
                     </TableCell>
                   </TableRow>
                 )}
@@ -120,7 +120,7 @@ function CompaniesPageContent() {
 
 export default function CompaniesPage() {
     return (
-        <Suspense fallback={<div>Loading...</div>}>
+        <Suspense fallback={<div>Yükleniyor...</div>}>
             <CompaniesPageContent />
         </Suspense>
     )

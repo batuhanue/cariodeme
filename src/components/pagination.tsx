@@ -23,20 +23,20 @@ export function Pager({ nextCursor }: { nextCursor: string | null }) {
         onClick={() => handleNavigation(null)}
         disabled={!searchParams.get("cursor")}
       >
-        First
+        İlk
       </Button>
       <Button
         variant="outline"
         onClick={() => window.history.back()}
       >
-        Prev
+        Önceki
       </Button>
       <Button
         variant="outline"
         onClick={() => nextCursor && handleNavigation(nextCursor)}
         disabled={!nextCursor}
       >
-        Next
+        Sonraki
       </Button>
     </div>
   );

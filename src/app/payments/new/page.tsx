@@ -21,12 +21,12 @@ import Link from "next/link";
 import { useAuth } from "@/hooks/use-auth";
 
 const Schema = z.object({
-  requesterName: z.string().min(1, "Requester name is required."),
+  requesterName: z.string().min(1, "Talep eden adı zorunludur."),
   department: z.string().optional(),
-  companyId: z.string().min(1, "Please select a company."),
+  companyId: z.string().min(1, "Lütfen bir firma seçin."),
   description: z.string().optional(),
-  amount: z.coerce.number({invalid_type_error: "Amount must be a number."}).positive("Amount must be positive."),
-  dueDate: z.date({ required_error: "Due date is required." }),
+  amount: z.coerce.number({invalid_type_error: "Tutar bir sayı olmalıdır."}).positive("Tutar pozitif olmalıdır."),
+  dueDate: z.date({ required_error: "Vade tarihi zorunludur." }),
   invoiceNo: z.string().optional(),
 });
 
@@ -58,7 +58,7 @@ export default function NewPaymentPage() {
     setIsLoading(true);
     const selectedCompany = companies.find(c => c.id === values.companyId);
     if (!selectedCompany) {
-      toast({ variant: "destructive", title: "Error", description: "Selected company not found." });
+      toast({ variant: "destructive", title: "Hata", description: "Seçilen firma bulunamadı." });
       setIsLoading(false);
       return;
     }
@@ -72,17 +72,17 @@ export default function NewPaymentPage() {
         bankName: null,
       };
       const id = await createPayment(payload);
-      toast({ title: "Success", description: "Payment request created." });
+      toast({ title: "Başarılı", description: "Ödeme talebi oluşturuldu." });
       router.push(`/payments`);
     } catch (error) {
-      toast({ variant: "destructive", title: "Error", description: "Failed to create payment request." });
+      toast({ variant: "destructive", title: "Hata", description: "Ödeme talebi oluşturulamadı." });
       setIsLoading(false);
     }
   };
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold">New Payment Request</h1>
+      <h1 className="text-3xl font-bold">Yeni Ödeme Talebi</h1>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <Card>
@@ -90,25 +90,25 @@ export default function NewPaymentPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <FormField control={form.control} name="requesterName" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Requester Name</FormLabel>
+                    <FormLabel>Talep Eden</FormLabel>
                     <FormControl><Input placeholder="John Doe" {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
                 <FormField control={form.control} name="department" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Department</FormLabel>
-                    <FormControl><Input placeholder="Sales, Marketing, etc." {...field} /></FormControl>
+                    <FormLabel>Departman</FormLabel>
+                    <FormControl><Input placeholder="Satış, Pazarlama, vb." {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
                 <FormField control={form.control} name="companyId" render={({ field }) => (
                   <FormItem className="md:col-span-2">
-                    <FormLabel>Company</FormLabel>
+                    <FormLabel>Firma</FormLabel>
                      <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="Select a company" />
+                            <SelectValue placeholder="Bir firma seçin" />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -120,26 +120,26 @@ export default function NewPaymentPage() {
                 )} />
                 <FormField control={form.control} name="description" render={({ field }) => (
                   <FormItem className="md:col-span-2">
-                    <FormLabel>Description</FormLabel>
-                    <FormControl><Input placeholder="Reason for payment" {...field} /></FormControl>
+                    <FormLabel>Açıklama</FormLabel>
+                    <FormControl><Input placeholder="Ödeme nedeni" {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
                 <FormField control={form.control} name="amount" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Amount (TRY)</FormLabel>
+                    <FormLabel>Tutar (TRY)</FormLabel>
                     <FormControl><Input type="number" step="0.01" placeholder="100.00" {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
                  <FormField control={form.control} name="dueDate" render={({ field }) => (
                   <FormItem className="flex flex-col pt-2">
-                    <FormLabel>Due Date</FormLabel>
+                    <FormLabel>Vade Tarihi</FormLabel>
                     <Popover>
                       <PopoverTrigger asChild>
                         <FormControl>
                           <Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
-                            {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
+                            {field.value ? format(field.value, "PPP") : <span>Tarih seçin</span>}
                             <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                           </Button>
                         </FormControl>
@@ -153,7 +153,7 @@ export default function NewPaymentPage() {
                 )} />
                 <FormField control={form.control} name="invoiceNo" render={({ field }) => (
                   <FormItem className="md:col-span-2">
-                    <FormLabel>Invoice No (Optional)</FormLabel>
+                    <FormLabel>Fatura No (İsteğe Bağlı)</FormLabel>
                     <FormControl><Input placeholder="INV-2024-001" {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
@@ -161,9 +161,9 @@ export default function NewPaymentPage() {
               </div>
             </CardContent>
             <CardFooter className="flex gap-2">
-              <Button type="submit" disabled={isLoading}>{isLoading ? 'Saving...' : 'Save Payment'}</Button>
+              <Button type="submit" disabled={isLoading}>{isLoading ? 'Kaydediliyor...' : 'Ödemeyi Kaydet'}</Button>
               <Button variant="ghost" asChild>
-                <Link href="/payments">Cancel</Link>
+                <Link href="/payments">İptal</Link>
               </Button>
             </CardFooter>
           </Card>

@@ -21,12 +21,12 @@ import Link from "next/link";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const Schema = z.object({
-  requesterName: z.string().min(1, "Requester name is required."),
+  requesterName: z.string().min(1, "Talep eden adı zorunludur."),
   department: z.string().optional(),
-  companyId: z.string().min(1, "Please select a company."),
+  companyId: z.string().min(1, "Lütfen bir firma seçin."),
   description: z.string().optional(),
-  amount: z.coerce.number({invalid_type_error: "Amount must be a number."}).positive("Amount must be positive."),
-  dueDate: z.date({ required_error: "Due date is required." }),
+  amount: z.coerce.number({invalid_type_error: "Tutar bir sayı olmalıdır."}).positive("Tutar pozitif olmalıdır."),
+  dueDate: z.date({ required_error: "Vade tarihi zorunludur." }),
   invoiceNo: z.string().optional(),
   status: z.enum(["pending", "approved", "paid", "rejected"]),
   bankName: z.string().optional().nullable(),
@@ -62,7 +62,7 @@ export default function PaymentDetailPage({ params }: { params: { id: string } }
             dueDate: new Date(paymentData.dueDate)
         });
       } else {
-        toast({ variant: "destructive", title: "Error", description: "Payment not found." });
+        toast({ variant: "destructive", title: "Hata", description: "Ödeme bulunamadı." });
         router.push('/payments');
       }
       setIsPageLoading(false);
@@ -74,7 +74,7 @@ export default function PaymentDetailPage({ params }: { params: { id: string } }
     setIsLoading(true);
     const selectedCompany = companies.find(c => c.id === values.companyId);
     if (!selectedCompany) {
-      toast({ variant: "destructive", title: "Error", description: "Selected company not found." });
+      toast({ variant: "destructive", title: "Hata", description: "Seçilen firma bulunamadı." });
       setIsLoading(false);
       return;
     }
@@ -85,10 +85,10 @@ export default function PaymentDetailPage({ params }: { params: { id: string } }
         companyName: selectedCompany.name,
       };
       await updatePayment(params.id, payload);
-      toast({ title: "Success", description: "Payment request updated." });
+      toast({ title: "Başarılı", description: "Ödeme talebi güncellendi." });
       router.push(`/payments`);
     } catch (error) {
-      toast({ variant: "destructive", title: "Error", description: "Failed to update payment request." });
+      toast({ variant: "destructive", title: "Hata", description: "Ödeme talebi güncellenemedi." });
       setIsLoading(false);
     }
   };
@@ -98,22 +98,15 @@ export default function PaymentDetailPage({ params }: { params: { id: string } }
      try {
       await updatePayment(params.id, { status });
       form.setValue('status', status);
-      toast({ title: "Success", description: `Payment marked as ${status}.` });
+      toast({ title: "Başarılı", description: `Ödeme durumu '${status}' olarak güncellendi.` });
     } catch (error) {
-      toast({ variant: "destructive", title: "Error", description: "Failed to update status." });
+      toast({ variant: "destructive", title: "Hata", description: "Durum güncellenemedi." });
     }
     setIsLoading(false);
   }
 
   const handleExport = async (format: 'pdf' | 'xlsx') => {
-    toast({ title: "Export", description: `Exporting to ${format} is not implemented yet.`});
-    // In a real app, you would call the API route:
-    // const response = await fetch(`/api/export/${format}`, {
-    //   method: 'POST',
-    //   headers: { 'Content-Type': 'application/json' },
-    //   body: JSON.stringify({ rows: [payment], title: `Payment ${payment?.invoiceNo}` })
-    // });
-    // ... handle download
+    toast({ title: "Dışa Aktar", description: `${format.toUpperCase()} olarak dışa aktarma henüz uygulanmadı.`});
   }
 
   if (isPageLoading) {
@@ -127,9 +120,9 @@ export default function PaymentDetailPage({ params }: { params: { id: string } }
   return (
     <div className="space-y-6">
        <div className="flex items-center justify-between">
-            <h1 className="text-3xl font-bold">Edit Payment</h1>
+            <h1 className="text-3xl font-bold">Ödemeyi Düzenle</h1>
             <div className="flex gap-2">
-                <Button variant="outline" onClick={() => handleExport('pdf')}><Download className="mr-2 h-4 w-4" /> Export PDF</Button>
+                <Button variant="outline" onClick={() => handleExport('pdf')}><Download className="mr-2 h-4 w-4" /> PDF Olarak Dışa Aktar</Button>
             </div>
        </div>
 
@@ -137,30 +130,30 @@ export default function PaymentDetailPage({ params }: { params: { id: string } }
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <Card>
             <CardHeader>
-                <CardTitle>Payment Details</CardTitle>
+                <CardTitle>Ödeme Detayları</CardTitle>
                 <CardDescription>
-                    Created on {format(new Date(payment.createdAt), "PPP")} &bull; Last updated on {format(new Date(payment.updatedAt), "PPP")}
+                    Oluşturulma {format(new Date(payment.createdAt), "PPP")} &bull; Son güncelleme {format(new Date(payment.updatedAt), "PPP")}
                 </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <FormField control={form.control} name="requesterName" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Requester Name</FormLabel>
+                    <FormLabel>Talep Eden</FormLabel>
                     <FormControl><Input {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
                 <FormField control={form.control} name="department" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Department</FormLabel>
+                    <FormLabel>Departman</FormLabel>
                     <FormControl><Input {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
                 <FormField control={form.control} name="companyId" render={({ field }) => (
                   <FormItem className="md:col-span-2">
-                    <FormLabel>Company</FormLabel>
+                    <FormLabel>Firma</FormLabel>
                      <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
                         <SelectContent>{companies.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
@@ -170,26 +163,26 @@ export default function PaymentDetailPage({ params }: { params: { id: string } }
                 )} />
                 <FormField control={form.control} name="description" render={({ field }) => (
                   <FormItem className="md:col-span-2">
-                    <FormLabel>Description</FormLabel>
+                    <FormLabel>Açıklama</FormLabel>
                     <FormControl><Input {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
                 <FormField control={form.control} name="amount" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Amount (TRY)</FormLabel>
+                    <FormLabel>Tutar (TRY)</FormLabel>
                     <FormControl><Input type="number" step="0.01" {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
                  <FormField control={form.control} name="dueDate" render={({ field }) => (
                   <FormItem className="flex flex-col pt-2">
-                    <FormLabel>Due Date</FormLabel>
+                    <FormLabel>Vade Tarihi</FormLabel>
                     <Popover>
                       <PopoverTrigger asChild>
                         <FormControl>
                           <Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
-                            {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
+                            {field.value ? format(field.value, "PPP") : <span>Tarih seçin</span>}
                             <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                           </Button>
                         </FormControl>
@@ -203,21 +196,21 @@ export default function PaymentDetailPage({ params }: { params: { id: string } }
                 )} />
                 <FormField control={form.control} name="invoiceNo" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Invoice No</FormLabel>
+                    <FormLabel>Fatura No</FormLabel>
                     <FormControl><Input {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
                  <FormField control={form.control} name="status" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Status</FormLabel>
+                    <FormLabel>Durum</FormLabel>
                      <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
                         <SelectContent>
-                            <SelectItem value="pending">Pending</SelectItem>
-                            <SelectItem value="approved">Approved</SelectItem>
-                            <SelectItem value="paid">Paid</SelectItem>
-                            <SelectItem value="rejected">Rejected</SelectItem>
+                            <SelectItem value="pending">Beklemede</SelectItem>
+                            <SelectItem value="approved">Onaylandı</SelectItem>
+                            <SelectItem value="paid">Ödendi</SelectItem>
+                            <SelectItem value="rejected">Reddedildi</SelectItem>
                         </SelectContent>
                       </Select>
                     <FormMessage />
@@ -225,9 +218,9 @@ export default function PaymentDetailPage({ params }: { params: { id: string } }
                 )} />
                  <FormField control={form.control} name="bankName" render={({ field }) => (
                   <FormItem className="md:col-span-2">
-                    <FormLabel>Bank</FormLabel>
+                    <FormLabel>Banka</FormLabel>
                      <Select onValueChange={field.onChange} defaultValue={field.value || ""}>
-                        <FormControl><SelectTrigger><SelectValue placeholder="Assign a bank" /></SelectTrigger></FormControl>
+                        <FormControl><SelectTrigger><SelectValue placeholder="Banka atayın" /></SelectTrigger></FormControl>
                         <SelectContent>
                             <SelectItem value="Akbank">Akbank</SelectItem>
                             <SelectItem value="Ziraat">Ziraat</SelectItem>
@@ -241,8 +234,8 @@ export default function PaymentDetailPage({ params }: { params: { id: string } }
             </CardContent>
             <CardFooter className="flex justify-between">
                 <div className="flex gap-2">
-                    <Button type="submit" disabled={isLoading}>{isLoading ? 'Saving...' : 'Save Changes'}</Button>
-                    <Button variant="ghost" asChild><Link href="/payments">Cancel</Link></Button>
+                    <Button type="submit" disabled={isLoading}>{isLoading ? 'Kaydediliyor...' : 'Değişiklikleri Kaydet'}</Button>
+                    <Button variant="ghost" asChild><Link href="/payments">İptal</Link></Button>
                 </div>
             </CardFooter>
           </Card>

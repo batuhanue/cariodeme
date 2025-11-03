@@ -2,59 +2,59 @@
   "entities": {
     "Company": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Company",
+      "title": "Firma",
       "type": "object",
-      "description": "Represents a company, which is a supplier to whom payments are made.",
+      "description": "Ödeme yapılan bir tedarikçi olan bir firmayı temsil eder.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the Company entity."
+          "description": "Firma varlığı için benzersiz tanımlayıcı."
         },
         "code": {
           "type": "string",
-          "description": "Unique-ish code for the company."
+          "description": "Firma için benzersiz kod."
         },
         "name": {
           "type": "string",
-          "description": "Name of the company."
+          "description": "Firmanın adı."
         },
         "taxId": {
           "type": "string",
-          "description": "Tax identifier for the company."
+          "description": "Firmanın vergi numarası."
         },
         "taxOffice": {
           "type": "string",
-          "description": "Tax office for the company."
+          "description": "Firmanın vergi dairesi."
         },
         "contactName": {
           "type": "string",
-          "description": "Name of the contact person for the company."
+          "description": "Firma için irtibat kişisinin adı."
         },
         "phone": {
           "type": "string",
-          "description": "Phone number of the company."
+          "description": "Firmanın telefon numarası."
         },
         "email": {
           "type": "string",
-          "description": "Email address of the company.",
+          "description": "Firmanın e-posta adresi.",
           "format": "email"
         },
         "dueDay": {
           "type": "number",
-          "description": "Day of the month when payments are due (1-31)."
+          "description": "Ödemelerin yapılması gereken ayın günü (1-31)."
         },
         "address": {
           "type": "string",
-          "description": "Address of the company."
+          "description": "Firmanın adresi."
         },
         "createdAt": {
           "type": "string",
-          "description": "Timestamp indicating when the company was created.",
+          "description": "Firmanın ne zaman oluşturulduğunu gösteren zaman damgası.",
           "format": "date-time"
         },
         "updatedAt": {
           "type": "string",
-          "description": "Timestamp indicating when the company was last updated.",
+          "description": "Firmanın en son ne zaman güncellendiğini gösteren zaman damgası.",
           "format": "date-time"
         }
       },
@@ -70,31 +70,31 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Iban",
       "type": "object",
-      "description": "Represents a bank account (IBAN) associated with a company.",
+      "description": "Bir firmaya bağlı bir banka hesabını (IBAN) temsil eder.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the IBAN entity."
+          "description": "IBAN varlığı için benzersiz tanımlayıcı."
         },
         "companyId": {
           "type": "string",
-          "description": "Reference to Company. (Relationship: Company 1:N Iban)"
+          "description": "Firmaya referans. (İlişki: Firma 1:N Iban)"
         },
         "bankName": {
           "type": "string",
-          "description": "Name of the bank."
+          "description": "Bankanın adı."
         },
         "iban": {
           "type": "string",
-          "description": "International Bank Account Number."
+          "description": "Uluslararası Banka Hesap Numarası."
         },
         "isDefault": {
           "type": "boolean",
-          "description": "Indicates if this is the default IBAN for the company."
+          "description": "Bunun firma için varsayılan IBAN olup olmadığını belirtir."
         },
         "createdAt": {
           "type": "string",
-          "description": "Timestamp indicating when the IBAN was created.",
+          "description": "IBAN'ın ne zaman oluşturulduğunu gösteren zaman damgası.",
           "format": "date-time"
         }
       },
@@ -108,72 +108,72 @@
     },
     "Payment": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Payment",
+      "title": "Ödeme",
       "type": "object",
-      "description": "Represents a payment request.",
+      "description": "Bir ödeme talebini temsil eder.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the Payment entity."
+          "description": "Ödeme varlığı için benzersiz tanımlayıcı."
         },
         "requesterId": {
           "type": "string",
-          "description": "Identifier of the user who requested the payment."
+          "description": "Ödemeyi talep eden kullanıcının tanımlayıcısı."
         },
         "requesterName": {
           "type": "string",
-          "description": "Name of the user who requested the payment."
+          "description": "Ödemeyi talep eden kullanıcının adı."
         },
         "department": {
           "type": "string",
-          "description": "Department of the user who requested the payment."
+          "description": "Ödemeyi talep eden kullanıcının departmanı."
         },
         "companyId": {
           "type": "string",
-          "description": "Reference to Company. (Relationship: Company 1:N Payment)"
+          "description": "Firmaya referans. (İlişki: Firma 1:N Ödeme)"
         },
         "companyName": {
           "type": "string",
-          "description": "Denormalized name of the company for faster lists."
+          "description": "Daha hızlı listeler için firmanın denormalize edilmiş adı."
         },
         "description": {
           "type": "string",
-          "description": "Description of the payment request."
+          "description": "Ödeme talebinin açıklaması."
         },
         "amount": {
           "type": "number",
-          "description": "Amount of the payment."
+          "description": "Ödeme tutarı."
         },
         "currency": {
           "type": "string",
-          "description": "Currency of the payment (e.g., 'TRY')."
+          "description": "Ödemenin para birimi (örn. 'TRY')."
         },
         "dueDate": {
           "type": "string",
-          "description": "Date when the payment is due.",
+          "description": "Ödemenin vadesinin dolduğu tarih.",
           "format": "date-time"
         },
         "invoiceNo": {
           "type": "string",
-          "description": "Invoice number for the payment."
+          "description": "Ödeme için fatura numarası."
         },
         "bankName": {
           "type": "string",
-          "description": "Name of the bank to which the payment should be made.",
+          "description": "Ödemenin yapılması gereken bankanın adı.",
           "format": "string"
         },
         "status": {
           "type": "string",
-          "description": "Status of the payment (e.g., 'pending', 'approved', 'paid', 'rejected')."
+          "description": "Ödemenin durumu (örn. 'beklemede', 'onaylandı', 'ödendi', 'reddedildi')."
         },
         "createdAt": {
           "type": "string",
-          "description": "Timestamp indicating when the payment request was created.",
+          "description": "Ödeme talebinin ne zaman oluşturulduğunu gösteren zaman damgası.",
           "format": "date-time"
         },
         "updatedAt": {
           "type": "string",
-          "description": "Timestamp indicating when the payment request was last updated.",
+          "description": "Ödeme talebinin en son ne zaman güncellendiğini gösteren zaman damgası.",
           "format": "date-time"
         }
       },
@@ -192,26 +192,26 @@
     },
     "User": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "User",
+      "title": "Kullanıcı",
       "type": "object",
-      "description": "Represents a user of the application.",
+      "description": "Uygulamanın bir kullanıcısını temsil eder.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the User entity."
+          "description": "Kullanıcı varlığı için benzersiz tanımlayıcı."
         },
         "displayName": {
           "type": "string",
-          "description": "Display name of the user."
+          "description": "Kullanıcının görünen adı."
         },
         "email": {
           "type": "string",
-          "description": "Email address of the user.",
+          "description": "Kullanıcının e-posta adresi.",
           "format": "email"
         },
         "role": {
           "type": "string",
-          "description": "Role of the user ('admin', 'approver', 'user')."
+          "description": "Kullanıcının rolü ('admin', 'approver', 'user')."
         }
       },
       "required": [
@@ -237,11 +237,11 @@
           "schema": {
             "$ref": "#/backend/entities/User"
           },
-          "description": "Stores user data. Path-based ownership enforced via `userId` parameter.",
+          "description": "Kullanıcı verilerini saklar. `userId` parametresi aracılığıyla yola dayalı sahiplik uygulanır.",
           "params": [
             {
               "name": "userId",
-              "description": "The unique identifier of the user (Firebase Auth UID)."
+              "description": "Kullanıcının benzersiz tanımlayıcısı (Firebase Auth UID)."
             }
           ]
         }
@@ -253,11 +253,11 @@
           "schema": {
             "$ref": "#/backend/entities/Company"
           },
-          "description": "Stores company data.  Admin and approver roles can manage company data.",
+          "description": "Firma verilerini saklar. Yönetici ve onaylayıcı rolleri firma verilerini yönetebilir.",
           "params": [
             {
               "name": "companyId",
-              "description": "The unique identifier of the company."
+              "description": "Firmanın benzersiz tanımlayıcısı."
             }
           ]
         }
@@ -269,15 +269,15 @@
           "schema": {
             "$ref": "#/backend/entities/Iban"
           },
-          "description": "Stores IBAN data associated with a company. Admin and approver roles can manage IBAN data.",
+          "description": "Bir firmayla ilişkili IBAN verilerini saklar. Yönetici ve onaylayıcı rolleri IBAN verilerini yönetebilir.",
           "params": [
             {
               "name": "companyId",
-              "description": "The unique identifier of the company."
+              "description": "Firmanın benzersiz tanımlayıcısı."
             },
             {
               "name": "ibanId",
-              "description": "The unique identifier of the IBAN."
+              "description": "IBAN'ın benzersiz tanımlayıcısı."
             }
           ]
         }
@@ -289,16 +289,16 @@
           "schema": {
             "$ref": "#/backend/entities/Payment"
           },
-          "description": "Stores payment request data. Includes denormalized 'companyName' and 'requesterName' for authorization independence.",
+          "description": "Ödeme talebi verilerini saklar. Yetkilendirmeden bağımsızlık için denormalize edilmiş 'companyName' ve 'requesterName' içerir.",
           "params": [
             {
               "name": "paymentId",
-              "description": "The unique identifier of the payment request."
+              "description": "Ödeme talebinin benzersiz tanımlayıcısı."
             }
           ]
         }
       }
     ],
-    "reasoning": "The Firestore data structure is designed to support the 'CariÖdeme' application's requirements for managing companies, IBANs, payments, and users, while adhering to the principles of Authorization Independence, Clarity of Intent, and DBAC (Database-Based Access Control). \n\n*Authorization Independence:*\n\n*   `payments` collection includes denormalized `companyName` and `requesterName`. This avoids the need for `get()` calls to the `companies` or `users` collections during security rule evaluation, ensuring atomic operations and preventing hierarchical authorization dependencies.\n\n*Structural Segregation:*\n\n*   The data is segregated into separate collections for `companies`, `payments`, and `users`, each with a homogeneous security posture.  This simplifies security rules as each collection has a distinct set of access requirements.\n\n*Access Modeling:*\n\n*   User data is stored under `/users/{uid}`, providing path-based ownership for user-specific data.\n\n*QAPs (Rules are not Filters):*\n\n*   The segregation of data into collections with distinct security requirements facilitates secure list operations (QAPs).  Rules can be written to allow listing of companies and payments based on user roles without exposing unauthorized data.\n\n*Invariants:*\n\n*   Timestamps (`createdAt`, `updatedAt`) are included in each document to maintain data integrity and enable chronological ordering. The `companyId` field in `payments` collection ensures that payments are always associated with a valid company."
+    "reasoning": "Firestore veri yapısı, 'CariÖdeme' uygulamasının firmaları, IBAN'ları, ödemeleri ve kullanıcıları yönetme gereksinimlerini desteklemek üzere tasarlanmıştır ve Yetkilendirme Bağımsızlığı, Niyetin Açıklığı ve DBAC (Veritabanı Tabanlı Erişim Kontrolü) ilkelerine bağlıdır. \n\n*Yetkilendirme Bağımsızlığı:*\n\n*   `payments` koleksiyonu, denormalize edilmiş `companyName` ve `requesterName` içerir. Bu, güvenlik kuralı değerlendirmesi sırasında `companies` veya `users` koleksiyonlarına `get()` çağrıları yapma ihtiyacını ortadan kaldırır, atomik işlemleri sağlar ve hiyerarşik yetkilendirme bağımlılıklarını önler.\n\n*Yapısal Ayrım:*\n\n*   Veriler, her biri homojen bir güvenlik duruşuna sahip `companies`, `payments` ve `users` için ayrı koleksiyonlara ayrılmıştır. Bu, her koleksiyonun farklı bir erişim gereksinimleri kümesine sahip olması nedeniyle güvenlik kurallarını basitleştirir.\n\n*Erişim Modellemesi:*\n\n*   Kullanıcı verileri `/users/{uid}` altında saklanır ve kullanıcıya özgü veriler için yola dayalı sahiplik sağlar.\n\n*QAP'ler (Kurallar Filtre Değildir):*\n\n*   Verilerin farklı güvenlik gereksinimlerine sahip koleksiyonlara ayrılması, güvenli liste işlemlerini (QAP'ler) kolaylaştırır. Kurallar, yetkisiz verileri ifşa etmeden kullanıcı rollerine göre firmaların ve ödemelerin listelenmesine izin verecek şekilde yazılabilir.\n\n*Değişmezler:*\n\n*   Veri bütünlüğünü korumak ve kronolojik sıralamayı sağlamak için her belgeye zaman damgaları (`createdAt`, `updatedAt`) eklenmiştir. `payments` koleksiyonundaki `companyId` alanı, ödemelerin her zaman geçerli bir firmayla ilişkilendirilmesini sağlar."
   }
 }

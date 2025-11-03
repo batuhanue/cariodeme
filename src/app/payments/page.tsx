@@ -44,7 +44,7 @@ function PaymentsPageContent() {
     } else {
       params.delete(key);
     }
-    params.delete('cursor'); // Reset pagination on filter change
+    params.delete('cursor'); // Filtre değiştiğinde sayfalamayı sıfırla
     router.push(`?${params.toString()}`);
   };
 
@@ -61,15 +61,26 @@ function PaymentsPageContent() {
       default: return 'outline';
     }
   };
+  
+  const getStatusText = (status: PaymentStatus) => {
+    switch (status) {
+      case 'paid': return 'Ödendi';
+      case 'approved': return 'Onaylandı';
+      case 'pending': return 'Beklemede';
+      case 'rejected': return 'Reddedildi';
+      default: return status;
+    }
+  }
+
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">Payments</h1>
+        <h1 className="text-3xl font-bold">Ödemeler</h1>
         <Link href="/payments/new" passHref>
           <Button>
             <PlusCircle className="mr-2 h-4 w-4" />
-            New Payment
+            Yeni Ödeme
           </Button>
         </Link>
       </div>
@@ -80,7 +91,7 @@ function PaymentsPageContent() {
             <div className="relative flex-1 w-full md:w-auto">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input 
-                placeholder="Search by company, description..." 
+                placeholder="Firma, açıklama ile ara..." 
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
@@ -89,22 +100,22 @@ function PaymentsPageContent() {
             </div>
             <Select value={status} onValueChange={(value) => handleFilterChange('status', value)}>
               <SelectTrigger className="w-full md:w-40">
-                <SelectValue placeholder="All Statuses" />
+                <SelectValue placeholder="Tüm Durumlar" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Statuses</SelectItem>
-                <SelectItem value="pending">Pending</SelectItem>
-                <SelectItem value="approved">Approved</SelectItem>
-                <SelectItem value="paid">Paid</SelectItem>
-                <SelectItem value="rejected">Rejected</SelectItem>
+                <SelectItem value="all">Tüm Durumlar</SelectItem>
+                <SelectItem value="pending">Beklemede</SelectItem>
+                <SelectItem value="approved">Onaylandı</SelectItem>
+                <SelectItem value="paid">Ödendi</SelectItem>
+                <SelectItem value="rejected">Reddedildi</SelectItem>
               </SelectContent>
             </Select>
             <Select value={bank} onValueChange={(value) => handleFilterChange('bank', value)}>
               <SelectTrigger className="w-full md:w-40">
-                <SelectValue placeholder="Any Bank" />
+                <SelectValue placeholder="Tüm Bankalar" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Any Bank</SelectItem>
+                <SelectItem value="all">Tüm Bankalar</SelectItem>
                 <SelectItem value="Akbank">Akbank</SelectItem>
                 <SelectItem value="Ziraat">Ziraat</SelectItem>
                 <SelectItem value="Vakıfbank">Vakıfbank</SelectItem>
@@ -117,13 +128,13 @@ function PaymentsPageContent() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Requester</TableHead>
-                  <TableHead>Company</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
-                  <TableHead>Due Date</TableHead>
-                  <TableHead>Bank</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead><span className="sr-only">Actions</span></TableHead>
+                  <TableHead>Talep Eden</TableHead>
+                  <TableHead>Firma</TableHead>
+                  <TableHead className="text-right">Tutar</TableHead>
+                  <TableHead>Vade Tarihi</TableHead>
+                  <TableHead>Banka</TableHead>
+                  <TableHead>Durum</TableHead>
+                  <TableHead><span className="sr-only">İşlemler</span></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -141,10 +152,10 @@ function PaymentsPageContent() {
                       <TableCell className="text-right font-mono">{r.amount.toLocaleString("tr-TR", { style: "currency", currency: "TRY" })}</TableCell>
                       <TableCell>{new Date(r.dueDate).toLocaleDateString()}</TableCell>
                       <TableCell>{r.bankName ?? "—"}</TableCell>
-                      <TableCell><Badge variant={getStatusVariant(r.status)} className="capitalize">{r.status}</Badge></TableCell>
+                      <TableCell><Badge variant={getStatusVariant(r.status)} className="capitalize">{getStatusText(r.status)}</Badge></TableCell>
                       <TableCell className="text-right">
                         <Button asChild variant="ghost" size="sm">
-                          <Link href={`/payments/${r.id}`}>View</Link>
+                          <Link href={`/payments/${r.id}`}>Görüntüle</Link>
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -152,7 +163,7 @@ function PaymentsPageContent() {
                 ) : (
                   <TableRow>
                     <TableCell colSpan={7} className="h-24 text-center">
-                      No payments found.
+                      Ödeme bulunamadı.
                     </TableCell>
                   </TableRow>
                 )}
@@ -169,7 +180,7 @@ function PaymentsPageContent() {
 
 export default function PaymentsPage() {
     return (
-        <Suspense fallback={<div>Loading...</div>}>
+        <Suspense fallback={<div>Yükleniyor...</div>}>
             <PaymentsPageContent />
         </Suspense>
     )
