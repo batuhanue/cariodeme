@@ -16,9 +16,11 @@ import {
   writeBatch,
   collectionGroup,
 } from "firebase/firestore";
-import { db } from "./firebase";
+import { initializeFirebase } from "@/firebase";
 import { decodeCursor, encodeCursor } from "./pagination";
 import type { Payment, Company, Iban, PaymentStatus } from "./types";
+
+const { firestore: db } = initializeFirebase();
 
 const toDate = (timestamp: any): Date => {
     if (timestamp instanceof Timestamp) {

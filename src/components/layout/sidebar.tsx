@@ -10,6 +10,7 @@ import {
   Settings,
   ChevronDown,
 } from 'lucide-react';
+import { signOut as firebaseSignOut } from 'firebase/auth';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -22,8 +23,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
-import { useAuth } from '@/hooks/use-auth';
-import { signOut } from '@/lib/auth';
+import { useAuth as useAppAuth } from '@/hooks/use-auth';
+import { useFirebase } from '@/firebase';
 import { cn } from '@/lib/utils';
 
 const navItems = [
@@ -36,10 +37,11 @@ const navItems = [
 export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, userProfile } = useAuth();
+  const { user, userProfile } = useAppAuth();
+  const { auth } = useFirebase();
 
   const handleLogout = async () => {
-    await signOut();
+    await firebaseSignOut(auth);
     router.push('/login');
   };
 
