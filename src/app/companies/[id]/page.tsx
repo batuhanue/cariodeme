@@ -27,7 +27,7 @@ const CompanySchema = z.object({
   contactName: z.string().optional(),
   phone: z.string().optional(),
   email: z.string().email("Geçersiz e-posta adresi.").optional().or(z.literal('')),
-  dueDay: z.coerce.number().min(1).max(31).optional(),
+  dueDay: z.coerce.number().min(1).max(31).optional().nullable(),
   address: z.string().optional(),
 });
 type CompanyFormValues = z.infer<typeof CompanySchema>;
@@ -58,7 +58,7 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
       contactName: "",
       phone: "",
       email: "",
-      dueDay: undefined,
+      dueDay: null,
       address: "",
     },
   });
@@ -80,6 +80,7 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
         phone: companyData.phone || "",
         email: companyData.email || "",
         address: companyData.address || "",
+        dueDay: companyData.dueDay || null,
       });
     } else {
       toast({ variant: "destructive", title: "Hata", description: "Firma bulunamadı." });
@@ -100,7 +101,11 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
   const onCompanySubmit = async (values: CompanyFormValues) => {
     setIsLoading(true);
     try {
-      await updateCompany(params.id, values);
+       const payload = {
+        ...values,
+        dueDay: values.dueDay || undefined,
+      };
+      await updateCompany(params.id, payload);
       toast({ title: "Başarılı", description: "Firma güncellendi." });
       fetchCompanyData(); // re-fetch to get updatedAt
     } catch (error) {
@@ -164,7 +169,7 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
                     <FormField control={companyForm.control} name="contactName" render={({ field }) => ( <FormItem><FormLabel>Yetkili Adı</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={companyForm.control} name="phone" render={({ field }) => ( <FormItem><FormLabel>Telefon</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={companyForm.control} name="email" render={({ field }) => ( <FormItem><FormLabel>E-posta</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={companyForm.control} name="dueDay" render={({ field }) => ( <FormItem><FormLabel>Vade Günü</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={companyForm.control} name="dueDay" render={({ field }) => ( <FormItem><FormLabel>Vade Günü</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={companyForm.control} name="address" render={({ field }) => ( <FormItem className="md:col-span-2"><FormLabel>Adres</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>)} />
                   </div>
                 </CardContent>
@@ -252,3 +257,5 @@ function PageSkeleton() {
         </div>
     )
 }
+
+    
