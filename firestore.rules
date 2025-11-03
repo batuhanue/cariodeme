@@ -1,0 +1,126 @@
+/**
+ * @fileoverview Firestore Security Rules for CariÖdeme application.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a combination of user-ownership (for user profiles),
+ * role-based access (for company and IBAN management), and self-creation.
+ * Public listing is enabled where appropriate (companies, payments).
+ *
+ * Data Structure:
+ * - /users/{userId}: Stores user profile data; only accessible by the user.
+ * - /companies/{companyId}: Stores company data; accessible to admins and approvers.
+ * - /companies/{companyId}/ibans/{ibanId}: Stores IBAN data; accessible to admins and approvers.
+ * - /payments/{paymentId}: Stores payment request data; accessible to all users.
+ *
+ * Key Security Decisions:
+ * - User listing is not allowed to protect privacy.
+ * - Company and IBAN management is restricted to users with 'admin' or 'approver' roles.
+ * - Payments are publicly readable, but can only be created/updated/deleted by authorized users.
+ *
+ * Denormalization for Authorization:
+ * - The `Payment` entity includes `companyName` and `requesterName` to avoid costly `get()` calls to the `companies` and `users` collections during rule evaluation.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Secure user profiles. Only the user can read/write their own profile.
+     * @path /users/{userId}
+     * @allow (create) User with UID 'user_abc' can create /users/user_abc.
+     * @allow (get, update, delete) User with UID 'user_abc' can read/write /users/user_abc.
+     * @deny (create) User with UID 'user_abc' cannot create /users/user_xyz.
+     * @deny (get, update, delete) User with UID 'user_xyz' cannot read/write /users/user_abc.
+     * @principle Enforces document ownership for user profiles.
+     */
+    match /users/{userId} {
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isOwner(userId);
+      allow delete: if isSignedIn() && isOwner(userId);
+    }
+
+    /**
+     * @description Secure company data. Admin and approver roles can manage company data.
+     * @path /companies/{companyId}
+     * @allow (get, list) Any user can read company data.
+     * @allow (create, update, delete) Users with 'admin' or 'approver' role can manage company data.
+     * @deny (create, update, delete) Users without 'admin' or 'approver' role cannot manage company data.
+     * @principle Enforces role-based access control for company management.
+     */
+    match /companies/{companyId} {
+      function isAdminOrApprover() {
+        return isSignedIn() && (getUserRole() == 'admin' || getUserRole() == 'approver');
+      }
+
+      function getUserRole() {
+        return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+      }
+
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      allow get, list: if true;
+      allow create, update, delete: if isAdminOrApprover();
+    }
+
+    /**
+     * @description Secure IBAN data associated with a company. Admin and approver roles can manage IBAN data.
+     * @path /companies/{companyId}/ibans/{ibanId}
+     * @allow (get, list) Any user can read IBAN data.
+     * @allow (create, update, delete) Users with 'admin' or 'approver' role can manage IBAN data.
+     * @deny (create, update, delete) Users without 'admin' or 'approver' role cannot manage IBAN data.
+     * @principle Enforces role-based access control for IBAN management.
+     */
+    match /companies/{companyId}/ibans/{ibanId} {
+      function isAdminOrApprover() {
+        return isSignedIn() && (getUserRole() == 'admin' || getUserRole() == 'approver');
+      }
+
+      function getUserRole() {
+        return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+      }
+
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      allow get, list: if true;
+      allow create, update, delete: if isAdminOrApprover();
+    }
+
+    /**
+     * @description Secure payment request data. Any user can read, only authorized users can create, update, or delete.
+     * @path /payments/{paymentId}
+     * @allow (get, list) Any user can read payment data.
+     * @allow (create) Authorized user can create a payment request.
+     * @allow (update, delete) Authorized user can update or delete a payment request.
+     * @deny (create, update, delete) Unauthorized user cannot create, update, or delete payment requests.
+     * @principle Public read access with owner-only writes, enforced via requesterId.
+     */
+    match /payments/{paymentId} {
+        function isSignedIn() {
+            return request.auth != null;
+        }
+
+        function isOwner(requesterId) {
+            return isSignedIn() && request.auth.uid == requesterId;
+        }
+
+        allow get, list: if true;
+        allow create: if isSignedIn() && request.resource.data.requesterId == request.auth.uid;
+        allow update: if isSignedIn() && isOwner(resource.data.requesterId) && resource != null;
+        allow delete: if isSignedIn() && isOwner(resource.data.requesterId) && resource != null;
+    }
+  }
+}

@@ -1,0 +1,304 @@
+{
+  "entities": {
+    "Company": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Company",
+      "type": "object",
+      "description": "Represents a company, which is a supplier to whom payments are made.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Company entity."
+        },
+        "code": {
+          "type": "string",
+          "description": "Unique-ish code for the company."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the company."
+        },
+        "taxId": {
+          "type": "string",
+          "description": "Tax identifier for the company."
+        },
+        "taxOffice": {
+          "type": "string",
+          "description": "Tax office for the company."
+        },
+        "contactName": {
+          "type": "string",
+          "description": "Name of the contact person for the company."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Phone number of the company."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the company.",
+          "format": "email"
+        },
+        "dueDay": {
+          "type": "number",
+          "description": "Day of the month when payments are due (1-31)."
+        },
+        "address": {
+          "type": "string",
+          "description": "Address of the company."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the company was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the company was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "code",
+        "name",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Iban": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Iban",
+      "type": "object",
+      "description": "Represents a bank account (IBAN) associated with a company.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the IBAN entity."
+        },
+        "companyId": {
+          "type": "string",
+          "description": "Reference to Company. (Relationship: Company 1:N Iban)"
+        },
+        "bankName": {
+          "type": "string",
+          "description": "Name of the bank."
+        },
+        "iban": {
+          "type": "string",
+          "description": "International Bank Account Number."
+        },
+        "isDefault": {
+          "type": "boolean",
+          "description": "Indicates if this is the default IBAN for the company."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the IBAN was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "companyId",
+        "bankName",
+        "iban",
+        "createdAt"
+      ]
+    },
+    "Payment": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Payment",
+      "type": "object",
+      "description": "Represents a payment request.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Payment entity."
+        },
+        "requesterId": {
+          "type": "string",
+          "description": "Identifier of the user who requested the payment."
+        },
+        "requesterName": {
+          "type": "string",
+          "description": "Name of the user who requested the payment."
+        },
+        "department": {
+          "type": "string",
+          "description": "Department of the user who requested the payment."
+        },
+        "companyId": {
+          "type": "string",
+          "description": "Reference to Company. (Relationship: Company 1:N Payment)"
+        },
+        "companyName": {
+          "type": "string",
+          "description": "Denormalized name of the company for faster lists."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the payment request."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Amount of the payment."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Currency of the payment (e.g., 'TRY')."
+        },
+        "dueDate": {
+          "type": "string",
+          "description": "Date when the payment is due.",
+          "format": "date-time"
+        },
+        "invoiceNo": {
+          "type": "string",
+          "description": "Invoice number for the payment."
+        },
+        "bankName": {
+          "type": "string",
+          "description": "Name of the bank to which the payment should be made.",
+          "format": "string"
+        },
+        "status": {
+          "type": "string",
+          "description": "Status of the payment (e.g., 'pending', 'approved', 'paid', 'rejected')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the payment request was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the payment request was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "requesterName",
+        "companyId",
+        "companyName",
+        "amount",
+        "currency",
+        "dueDate",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the user.",
+          "format": "email"
+        },
+        "role": {
+          "type": "string",
+          "description": "Role of the user ('admin', 'approver', 'user')."
+        }
+      },
+      "required": [
+        "id",
+        "displayName",
+        "email",
+        "role"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user data. Path-based ownership enforced via `userId` parameter.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user (Firebase Auth UID)."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/companies/{companyId}",
+        "definition": {
+          "entityName": "Company",
+          "schema": {
+            "$ref": "#/backend/entities/Company"
+          },
+          "description": "Stores company data.  Admin and approver roles can manage company data.",
+          "params": [
+            {
+              "name": "companyId",
+              "description": "The unique identifier of the company."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/companies/{companyId}/ibans/{ibanId}",
+        "definition": {
+          "entityName": "Iban",
+          "schema": {
+            "$ref": "#/backend/entities/Iban"
+          },
+          "description": "Stores IBAN data associated with a company. Admin and approver roles can manage IBAN data.",
+          "params": [
+            {
+              "name": "companyId",
+              "description": "The unique identifier of the company."
+            },
+            {
+              "name": "ibanId",
+              "description": "The unique identifier of the IBAN."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/payments/{paymentId}",
+        "definition": {
+          "entityName": "Payment",
+          "schema": {
+            "$ref": "#/backend/entities/Payment"
+          },
+          "description": "Stores payment request data. Includes denormalized 'companyName' and 'requesterName' for authorization independence.",
+          "params": [
+            {
+              "name": "paymentId",
+              "description": "The unique identifier of the payment request."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure is designed to support the 'CariÖdeme' application's requirements for managing companies, IBANs, payments, and users, while adhering to the principles of Authorization Independence, Clarity of Intent, and DBAC (Database-Based Access Control). \n\n*Authorization Independence:*\n\n*   `payments` collection includes denormalized `companyName` and `requesterName`. This avoids the need for `get()` calls to the `companies` or `users` collections during security rule evaluation, ensuring atomic operations and preventing hierarchical authorization dependencies.\n\n*Structural Segregation:*\n\n*   The data is segregated into separate collections for `companies`, `payments`, and `users`, each with a homogeneous security posture.  This simplifies security rules as each collection has a distinct set of access requirements.\n\n*Access Modeling:*\n\n*   User data is stored under `/users/{uid}`, providing path-based ownership for user-specific data.\n\n*QAPs (Rules are not Filters):*\n\n*   The segregation of data into collections with distinct security requirements facilitates secure list operations (QAPs).  Rules can be written to allow listing of companies and payments based on user roles without exposing unauthorized data.\n\n*Invariants:*\n\n*   Timestamps (`createdAt`, `updatedAt`) are included in each document to maintain data integrity and enable chronological ordering. The `companyId` field in `payments` collection ensures that payments are always associated with a valid company."
+  }
+}
