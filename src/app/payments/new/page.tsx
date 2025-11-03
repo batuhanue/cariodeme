@@ -35,7 +35,7 @@ type FormValues = z.infer<typeof Schema>;
 export default function NewPaymentPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { userProfile } = useAuth();
+  const { user, userProfile } = useAuth();
   const [companies, setCompanies] = useState<Company[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -57,6 +57,12 @@ export default function NewPaymentPage() {
 
   const onSubmit = async (values: FormValues) => {
     setIsLoading(true);
+    if (!user) {
+        toast({ variant: "destructive", title: "Hata", description: "Ödeme oluşturmak için giriş yapmalısınız." });
+        setIsLoading(false);
+        return;
+    }
+
     const selectedCompany = companies.find(c => c.id === values.companyId);
     if (!selectedCompany) {
       toast({ variant: "destructive", title: "Hata", description: "Seçilen firma bulunamadı." });
@@ -67,6 +73,7 @@ export default function NewPaymentPage() {
     try {
       const payload = {
         ...values,
+        requesterId: user.uid,
         companyName: selectedCompany.name,
         currency: "TRY" as const,
         status: "pending" as const,
@@ -76,6 +83,7 @@ export default function NewPaymentPage() {
       toast({ title: "Başarılı", description: "Ödeme talebi oluşturuldu." });
       router.push(`/payments`);
     } catch (error) {
+      console.error("Ödeme oluşturma hatası:", error);
       toast({ variant: "destructive", title: "Hata", description: "Ödeme talebi oluşturulamadı." });
       setIsLoading(false);
     }
