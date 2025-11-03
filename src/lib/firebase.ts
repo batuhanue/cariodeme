@@ -3,12 +3,12 @@ import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  apiKey: "test-api-key-1a3b5c7d9e1f3a5b7d9",
+  authDomain: "cariodeme-default-rtdb.firebaseio.com",
+  projectId: "cariodeme",
+  storageBucket: "cariodeme.appspot.com",
+  messagingSenderId: "123456789012",
+  appId: "1:123456789012:web:1a2b3c4d5e6f7a8b9c0d1e",
 };
 
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
