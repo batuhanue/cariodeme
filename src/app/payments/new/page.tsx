@@ -51,6 +51,7 @@ export default function NewPaymentPage() {
       companyId: "",
       description: "",
       invoiceNo: "",
+      amount: undefined,
     },
   });
 

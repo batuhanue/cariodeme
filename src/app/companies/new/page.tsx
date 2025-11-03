@@ -35,8 +35,15 @@ export default function NewCompanyPage() {
   const form = useForm<FormValues>({
     resolver: zodResolver(Schema),
     defaultValues: {
-        code: "",
-        name: "",
+      code: "",
+      name: "",
+      taxId: "",
+      taxOffice: "",
+      contactName: "",
+      phone: "",
+      email: "",
+      dueDay: undefined,
+      address: "",
     },
   });
 

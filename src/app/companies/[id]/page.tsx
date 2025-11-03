@@ -50,6 +50,17 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
 
   const companyForm = useForm<CompanyFormValues>({
     resolver: zodResolver(CompanySchema),
+    defaultValues: {
+      code: "",
+      name: "",
+      taxId: "",
+      taxOffice: "",
+      contactName: "",
+      phone: "",
+      email: "",
+      dueDay: undefined,
+      address: "",
+    },
   });
 
   const ibanForm = useForm<IbanFormValues>({
@@ -61,7 +72,15 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
     const companyData = await getCompany(params.id);
     if (companyData) {
       setCompany(companyData);
-      companyForm.reset(companyData);
+      companyForm.reset({
+        ...companyData,
+        taxId: companyData.taxId || "",
+        taxOffice: companyData.taxOffice || "",
+        contactName: companyData.contactName || "",
+        phone: companyData.phone || "",
+        email: companyData.email || "",
+        address: companyData.address || "",
+      });
     } else {
       toast({ variant: "destructive", title: "Hata", description: "Firma bulunamadı." });
       router.push('/companies');

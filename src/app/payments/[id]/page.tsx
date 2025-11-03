@@ -44,6 +44,15 @@ export default function PaymentDetailPage({ params }: { params: { id: string } }
 
   const form = useForm<FormValues>({
     resolver: zodResolver(Schema),
+    defaultValues: {
+      requesterName: '',
+      department: '',
+      companyId: '',
+      description: '',
+      amount: undefined,
+      invoiceNo: '',
+      bankName: '',
+    },
   });
 
   useEffect(() => {
@@ -59,7 +68,11 @@ export default function PaymentDetailPage({ params }: { params: { id: string } }
         setCompanies(companiesData.items);
         form.reset({
             ...paymentData,
-            dueDate: new Date(paymentData.dueDate)
+            dueDate: new Date(paymentData.dueDate),
+            department: paymentData.department || '',
+            description: paymentData.description || '',
+            invoiceNo: paymentData.invoiceNo || '',
+            bankName: paymentData.bankName || '',
         });
       } else {
         toast({ variant: "destructive", title: "Hata", description: "Ödeme bulunamadı." });
