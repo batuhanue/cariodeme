@@ -1,0 +1,52 @@
+export type Role = "admin" | "approver" | "user";
+
+export type Company = {
+  id: string;
+  code: string;
+  name: string;
+  taxId?: string;
+  taxOffice?: string;
+  contactName?: string;
+  phone?: string;
+  email?: string;
+  dueDay?: number;
+  address?: string;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type Iban = {
+  id: string;
+  companyId: string;
+  bankName: string;
+  iban: string;
+  isDefault?: boolean;
+  createdAt: Date;
+};
+
+export type PaymentStatus = "pending" | "approved" | "paid" | "rejected";
+
+export type Payment = {
+  id: string;
+  requesterId?: string;
+  requesterName: string;
+  department?: string;
+  companyId: string;
+  companyName: string;
+  description?: string;
+  amount: number;
+  currency: "TRY";
+  dueDate: Date;
+  invoiceNo?: string;
+  bankName?: string | null;
+  status: PaymentStatus;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type UserProfile = {
+  uid: string;
+  email: string | null;
+  displayName: string | null;
+  role: Role;
+};
