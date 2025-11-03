@@ -10,7 +10,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, use } from "react";
 import type { Company, Iban } from "@/lib/types";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
@@ -40,6 +40,7 @@ type IbanFormValues = z.infer<typeof IbanSchema>;
 
 
 export default function CompanyDetailPage({ params }: { params: { id: string } }) {
+  const { id } = use(params);
   const router = useRouter();
   const { toast } = useToast();
   const [company, setCompany] = useState<Company | null>(null);
@@ -68,35 +69,35 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
     defaultValues: { bankName: "", iban: "" },
   });
 
-  const fetchCompanyData = async () => {
-    const companyData = await getCompany(params.id);
-    if (companyData) {
-      setCompany(companyData);
-      companyForm.reset({
-        ...companyData,
-        taxId: companyData.taxId || "",
-        taxOffice: companyData.taxOffice || "",
-        contactName: companyData.contactName || "",
-        phone: companyData.phone || "",
-        email: companyData.email || "",
-        address: companyData.address || "",
-        dueDay: companyData.dueDay || null,
-      });
-    } else {
-      toast({ variant: "destructive", title: "Hata", description: "Firma bulunamadı." });
-      router.push('/companies');
-    }
-  };
-
-  const fetchIbans = async () => {
-    const ibanData = await listCompanyIbans(params.id);
-    setIbans(ibanData);
-  };
-  
   useEffect(() => {
+    const fetchCompanyData = async () => {
+      const companyData = await getCompany(id);
+      if (companyData) {
+        setCompany(companyData);
+        companyForm.reset({
+          ...companyData,
+          taxId: companyData.taxId || "",
+          taxOffice: companyData.taxOffice || "",
+          contactName: companyData.contactName || "",
+          phone: companyData.phone || "",
+          email: companyData.email || "",
+          address: companyData.address || "",
+          dueDay: companyData.dueDay || null,
+        });
+      } else {
+        toast({ variant: "destructive", title: "Hata", description: "Firma bulunamadı." });
+        router.push('/companies');
+      }
+    };
+  
+    const fetchIbans = async () => {
+      const ibanData = await listCompanyIbans(id);
+      setIbans(ibanData);
+    };
+
     setIsPageLoading(true);
     Promise.all([fetchCompanyData(), fetchIbans()]).finally(() => setIsPageLoading(false));
-  }, [params.id]);
+  }, [id, router, toast]);
 
   const onCompanySubmit = async (values: CompanyFormValues) => {
     setIsLoading(true);
@@ -105,9 +106,12 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
         ...values,
         dueDay: values.dueDay || undefined,
       };
-      await updateCompany(params.id, payload);
+      await updateCompany(id, payload);
       toast({ title: "Başarılı", description: "Firma güncellendi." });
-      fetchCompanyData(); // re-fetch to get updatedAt
+      // Re-fetch to get updated data, can be optimized
+      const companyData = await getCompany(id);
+      if(companyData) setCompany(companyData);
+
     } catch (error) {
       toast({ variant: "destructive", title: "Hata", description: "Firma güncellenemedi." });
     }
@@ -117,11 +121,12 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
   const onIbanSubmit = async (values: IbanFormValues) => {
     setIsLoading(true);
     try {
-        await createCompanyIban(params.id, values);
+        await createCompanyIban(id, values);
         toast({ title: "Başarılı", description: "IBAN eklendi." });
         ibanForm.reset();
         setIbanDialogOpen(false);
-        fetchIbans();
+        const ibanData = await listCompanyIbans(id);
+        setIbans(ibanData);
     } catch(error) {
         toast({ variant: "destructive", title: "Hata", description: "IBAN eklenemedi." });
     }
@@ -131,9 +136,10 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
   const handleDeleteIban = async (ibanId: string) => {
     if (confirm("Bu IBAN'ı silmek istediğinizden emin misiniz?")) {
         try {
-            await deleteCompanyIban(params.id, ibanId);
+            await deleteCompanyIban(id, ibanId);
             toast({ title: "Başarılı", description: "IBAN silindi." });
-            fetchIbans();
+            const ibanData = await listCompanyIbans(id);
+            setIbans(ibanData);
         } catch(error) {
             toast({ variant: "destructive", title: "Hata", description: "IBAN silinemedi." });
         }
@@ -164,13 +170,13 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
                     {/* Form fields here */}
                     <FormField control={companyForm.control} name="name" render={({ field }) => ( <FormItem><FormLabel>Firma Adı</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={companyForm.control} name="code" render={({ field }) => ( <FormItem><FormLabel>Firma Kodu</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={companyForm.control} name="taxId" render={({ field }) => ( <FormItem><FormLabel>Vergi Numarası</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={companyForm.control} name="taxOffice" render={({ field }) => ( <FormItem><FormLabel>Vergi Dairesi</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={companyForm.control} name="contactName" render={({ field }) => ( <FormItem><FormLabel>Yetkili Adı</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={companyForm.control} name="phone" render={({ field }) => ( <FormItem><FormLabel>Telefon</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={companyForm.control} name="email" render={({ field }) => ( <FormItem><FormLabel>E-posta</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={companyForm.control} name="taxId" render={({ field }) => ( <FormItem><FormLabel>Vergi Numarası</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={companyForm.control} name="taxOffice" render={({ field }) => ( <FormItem><FormLabel>Vergi Dairesi</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={companyForm.control} name="contactName" render={({ field }) => ( <FormItem><FormLabel>Yetkili Adı</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={companyForm.control} name="phone" render={({ field }) => ( <FormItem><FormLabel>Telefon</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={companyForm.control} name="email" render={({ field }) => ( <FormItem><FormLabel>E-posta</FormLabel><FormControl><Input type="email" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={companyForm.control} name="dueDay" render={({ field }) => ( <FormItem><FormLabel>Vade Günü</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={companyForm.control} name="address" render={({ field }) => ( <FormItem className="md:col-span-2"><FormLabel>Adres</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={companyForm.control} name="address" render={({ field }) => ( <FormItem className="md:col-span-2"><FormLabel>Adres</FormLabel><FormControl><Textarea {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                   </div>
                 </CardContent>
                 <CardFooter className="flex gap-2">
@@ -257,5 +263,3 @@ function PageSkeleton() {
         </div>
     )
 }
-
-    

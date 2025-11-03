@@ -14,7 +14,7 @@ import { CalendarIcon, Download } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import { useEffect, useState } from "react";
+import { useEffect, useState, use } from "react";
 import type { Company, Payment, PaymentStatus } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
@@ -35,6 +35,7 @@ const Schema = z.object({
 type FormValues = z.infer<typeof Schema>;
 
 export default function PaymentDetailPage({ params }: { params: { id: string } }) {
+  const { id } = use(params);
   const router = useRouter();
   const { toast } = useToast();
   const [payment, setPayment] = useState<Payment | null>(null);
@@ -59,7 +60,7 @@ export default function PaymentDetailPage({ params }: { params: { id: string } }
     async function fetchData() {
       setIsPageLoading(true);
       const [paymentData, companiesData] = await Promise.all([
-        getPayment(params.id),
+        getPayment(id),
         listCompanies({ size: 1000 })
       ]);
       
@@ -81,7 +82,7 @@ export default function PaymentDetailPage({ params }: { params: { id: string } }
       setIsPageLoading(false);
     }
     fetchData();
-  }, [params.id, form, router, toast]);
+  }, [id, form, router, toast]);
 
   const onSubmit = async (values: FormValues) => {
     setIsLoading(true);
@@ -97,7 +98,7 @@ export default function PaymentDetailPage({ params }: { params: { id: string } }
         ...values,
         companyName: selectedCompany.name,
       };
-      await updatePayment(params.id, payload);
+      await updatePayment(id, payload);
       toast({ title: "Başarılı", description: "Ödeme talebi güncellendi." });
       router.push(`/payments`);
     } catch (error) {
@@ -109,7 +110,7 @@ export default function PaymentDetailPage({ params }: { params: { id: string } }
   const handleStatusChange = async (status: PaymentStatus) => {
     setIsLoading(true);
      try {
-      await updatePayment(params.id, { status });
+      await updatePayment(id, { status });
       form.setValue('status', status);
       toast({ title: "Başarılı", description: `Ödeme durumu '${status}' olarak güncellendi.` });
     } catch (error) {
