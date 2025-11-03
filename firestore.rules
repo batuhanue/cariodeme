@@ -71,7 +71,8 @@ service cloud.firestore {
       }
 
       allow get, list: if true;
-      allow create, update, delete: if isAdminOrApprover();
+      allow create: if isSignedIn();
+      allow update, delete: if isAdminOrApprover();
     }
 
     /**
