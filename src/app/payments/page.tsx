@@ -23,14 +23,14 @@ function PaymentsPageContent() {
 
   const cursor = searchParams.get("cursor");
   const q = searchParams.get("q") || "";
-  const status = (searchParams.get("status") as PaymentStatus) || "";
-  const bank = searchParams.get("bank") || "";
+  const status = (searchParams.get("status") as PaymentStatus) || "all";
+  const bank = searchParams.get("bank") || "all";
   const [searchTerm, setSearchTerm] = useState(q);
 
   useEffect(() => {
     setLoading(true);
     (async () => {
-      const { items, nextCursor } = await listPayments({ cursor, q, status, bank, size: 20 });
+      const { items, nextCursor } = await listPayments({ cursor, q, status: status === 'all' ? undefined : status, bank: bank === 'all' ? undefined : bank, size: 20 });
       setRows(items);
       setNext(nextCursor);
       setLoading(false);
@@ -39,7 +39,7 @@ function PaymentsPageContent() {
   
   const handleFilterChange = (key: string, value: string) => {
     const params = new URLSearchParams(searchParams.toString());
-    if (value) {
+    if (value && value !== 'all') {
       params.set(key, value);
     } else {
       params.delete(key);
@@ -92,7 +92,7 @@ function PaymentsPageContent() {
                 <SelectValue placeholder="All Statuses" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Statuses</SelectItem>
+                <SelectItem value="all">All Statuses</SelectItem>
                 <SelectItem value="pending">Pending</SelectItem>
                 <SelectItem value="approved">Approved</SelectItem>
                 <SelectItem value="paid">Paid</SelectItem>
@@ -104,7 +104,7 @@ function PaymentsPageContent() {
                 <SelectValue placeholder="Any Bank" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Any Bank</SelectItem>
+                <SelectItem value="all">Any Bank</SelectItem>
                 <SelectItem value="Akbank">Akbank</SelectItem>
                 <SelectItem value="Ziraat">Ziraat</SelectItem>
                 <SelectItem value="Vakıfbank">Vakıfbank</SelectItem>
