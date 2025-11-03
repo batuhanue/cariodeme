@@ -21,7 +21,7 @@ const Schema = z.object({
   contactName: z.string().optional(),
   phone: z.string().optional(),
   email: z.string().email("Geçersiz e-posta adresi.").optional().or(z.literal('')),
-  dueDay: z.coerce.number().min(1).max(31).optional(),
+  dueDay: z.coerce.number().min(1).max(31).optional().nullable(),
   address: z.string().optional(),
 });
 
@@ -42,7 +42,7 @@ export default function NewCompanyPage() {
       contactName: "",
       phone: "",
       email: "",
-      dueDay: undefined,
+      dueDay: null,
       address: "",
     },
   });
@@ -50,7 +50,11 @@ export default function NewCompanyPage() {
   const onSubmit = async (values: FormValues) => {
     setIsLoading(true);
     try {
-      await createCompany(values);
+      const payload = {
+        ...values,
+        dueDay: values.dueDay || undefined,
+      };
+      await createCompany(payload);
       toast({ title: "Başarılı", description: "Firma oluşturuldu." });
       router.push(`/companies`);
     } catch (error) {
@@ -122,7 +126,7 @@ export default function NewCompanyPage() {
                 <FormField control={form.control} name="dueDay" render={({ field }) => (
                   <FormItem>
                     <FormLabel>Vade Günü</FormLabel>
-                    <FormControl><Input type="number" min="1" max="31" placeholder="örn. 15" {...field} /></FormControl>
+                    <FormControl><Input type="number" min="1" max="31" placeholder="örn. 15" {...field} value={field.value ?? ''} onChange={field.onChange} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
