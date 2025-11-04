@@ -13,7 +13,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { DollarSign } from 'lucide-react';
 
 const loginSchema = z.object({
   email: z.string().email({ message: 'Geçersiz e-posta adresi.' }),
@@ -56,7 +55,7 @@ export default function LoginPage() {
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
             <div className="flex justify-center items-center mb-4">
-                <DollarSign className="w-12 h-12 text-primary"/>
+                <h1 className="text-4xl font-bold text-primary">INVITROLAB</h1>
             </div>
           <CardTitle className="text-2xl">CariÖdeme</CardTitle>
           <CardDescription>Hesabınıza erişmek için bilgilerinizi girin</CardDescription>
