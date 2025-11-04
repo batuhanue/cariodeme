@@ -57,7 +57,7 @@ export default function LoginPage() {
             <div className="flex justify-center items-center mb-4">
                 <h1 className="text-4xl font-bold text-primary">INVITROLAB</h1>
             </div>
-          <CardTitle className="text-2xl">CariÖdeme</CardTitle>
+          <CardTitle className="text-2xl">Ödeme Takip Sistemi</CardTitle>
           <CardDescription>Hesabınıza erişmek için bilgilerinizi girin</CardDescription>
         </CardHeader>
         <CardContent>
