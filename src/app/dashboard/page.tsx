@@ -5,7 +5,7 @@ import { KpiCard } from "@/components/dashboard/kpi-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Users, DollarSign, Hourglass, Building, Sigma, Check, CreditCard, MoreHorizontal, Expand, ArrowLeft } from "lucide-react";
+import { Users, DollarSign, Hourglass, Building, Sigma, Check, CreditCard, MoreHorizontal, Expand, ArrowLeft, Calendar as CalendarIcon, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Payment, PaymentStatus, BankAccount } from "@/lib/types";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog";
@@ -13,6 +13,11 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { DateRange } from "react-day-picker";
+import { addDays, format } from "date-fns";
+import { cn } from "@/lib/utils";
 
 
 type DashboardData = {
@@ -47,6 +52,7 @@ export default function Dashboard() {
   const [selectedBank, setSelectedBank] = useState<string>('');
   const [isBankTotalsModalOpen, setBankTotalsModalOpen] = useState(false);
   const [selectedBankDetails, setSelectedBankDetails] = useState<BankDetails | null>(null);
+  const [date, setDate] = useState<DateRange | undefined>(undefined);
   const { toast } = useToast();
 
   const fetchDashboardData = async () => {
@@ -91,11 +97,26 @@ export default function Dashboard() {
 
   const filteredPayments = useMemo(() => {
     if (!data) return [];
-    if (statusFilter === 'all') {
-      return data.allPayments.filter(p => p.status === 'approved' || p.status === 'paid');
+
+    let payments = data.allPayments;
+
+    // Date filtering
+    if (date?.from || date?.to) {
+        payments = payments.filter(p => {
+            const paymentDate = new Date(p.updatedAt); // Use updatedAt for paid/approved status date
+            if (date.from && paymentDate < date.from) return false;
+            // Set end of day for 'to' date to include all of that day
+            if (date.to && paymentDate > addDays(date.to, 1)) return false; 
+            return true;
+        });
     }
-    return data.allPayments.filter(p => p.status === statusFilter);
-  }, [data, statusFilter]);
+
+    // Status filtering
+    if (statusFilter === 'all') {
+      return payments.filter(p => p.status === 'approved' || p.status === 'paid');
+    }
+    return payments.filter(p => p.status === statusFilter);
+  }, [data, statusFilter, date]);
 
   const bankTotals = useMemo(() => {
     if (!filteredPayments) return [];
@@ -186,11 +207,80 @@ export default function Dashboard() {
     return <DashboardSkeleton />;
   }
 
-  const { kpi } = data;
+  const kpi = useMemo(() => {
+    if (!data) return { total: 0, approved: 0, pending: 0, paid: 0, companies: 0 };
+    
+    let paymentsToCalc = data.allPayments;
+    if (date?.from || date?.to) {
+        paymentsToCalc = paymentsToCalc.filter(p => {
+            const paymentDate = new Date(p.createdAt); 
+            if (date.from && paymentDate < date.from) return false;
+            if (date.to && paymentDate > addDays(date.to, 1)) return false; 
+            return true;
+        });
+    }
+    
+    const calculatedKpi = paymentsToCalc.reduce((acc, p) => {
+        acc.total += p.amount;
+        if (p.status === "approved") acc.approved += p.amount;
+        if (p.status === "pending") acc.pending += p.amount;
+        if (p.status === "paid") acc.paid += p.amount;
+        return acc;
+    }, { total: 0, approved: 0, pending: 0, paid: 0 });
+
+    return { ...calculatedKpi, companies: data.kpi.companies };
+  }, [data, date]);
+
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold">Gösterge Paneli</h1>
+      <div className="flex justify-between items-center">
+        <h1 className="text-3xl font-bold">Gösterge Paneli</h1>
+        <div className="flex items-center gap-2">
+           <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                id="date"
+                variant={"outline"}
+                className={cn(
+                  "w-[300px] justify-start text-left font-normal",
+                  !date && "text-muted-foreground"
+                )}
+              >
+                <CalendarIcon className="mr-2 h-4 w-4" />
+                {date?.from ? (
+                  date.to ? (
+                    <>
+                      {format(date.from, "LLL dd, y")} -{" "}
+                      {format(date.to, "LLL dd, y")}
+                    </>
+                  ) : (
+                    format(date.from, "LLL dd, y")
+                  )
+                ) : (
+                  <span>Tarih aralığı seçin</span>
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="end">
+              <Calendar
+                initialFocus
+                mode="range"
+                defaultMonth={date?.from}
+                selected={date}
+                onSelect={setDate}
+                numberOfMonths={2}
+              />
+            </PopoverContent>
+          </Popover>
+          {date && (
+             <Button variant="ghost" size="icon" onClick={() => setDate(undefined)}>
+                <X className="h-4 w-4"/>
+                <span className="sr-only">Filtreyi temizle</span>
+             </Button>
+          )}
+        </div>
+      </div>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiCard title="Toplam Tutar" value={convertAndFormat(kpi.total, selectedCurrency)} icon={Sigma} />
         <KpiCard title="Onaylanmış" value={convertAndFormat(kpi.approved, selectedCurrency)} icon={Check} />
@@ -482,4 +572,5 @@ function DashboardSkeleton() {
     );
 }
 
+    
     
