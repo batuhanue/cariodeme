@@ -16,11 +16,13 @@ import {
   writeBatch,
   collectionGroup,
   QueryConstraint,
+  setDoc,
 } from "firebase/firestore";
 import { initializeFirebase } from "@/firebase";
 import { decodeCursor, encodeCursor } from "./pagination";
-import type { Payment, Company, Iban, PaymentStatus, BankAccount, PaymentTemplate } from "./types";
+import type { Payment, Company, Iban, PaymentStatus, BankAccount, PaymentTemplate, UserProfile, Role } from "./types";
 import { setDocumentNonBlocking, addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { getAuth, createUserWithEmailAndPassword } from "firebase/auth";
 
 
 const { firestore: db } = initializeFirebase();
@@ -59,6 +61,7 @@ const ibanConverter = createConverter<Iban>();
 const paymentConverter = createConverter<Payment>();
 const bankAccountConverter = createConverter<BankAccount>();
 const paymentTemplateConverter = createConverter<PaymentTemplate>();
+const userProfileConverter = createConverter<UserProfile>();
 
 
 // Payment Functions
@@ -337,4 +340,42 @@ export async function getDashboardData() {
     };
 }
 
+// User Management Functions
+export async function createUser(data: { displayName: string, email: string, password: string, role: Role }) {
+    // This should be called from a server-side environment (e.g. a Cloud Function)
+    // for security reasons. For this prototype, we'll call it from the client,
+    // but this is not recommended for production.
+    const auth = getAuth();
     
+    // Create the user in Firebase Auth
+    const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
+    const user = userCredential.user;
+
+    // Create the user profile in Firestore
+    const userDocRef = doc(db, 'users', user.uid);
+    await setDoc(userDocRef, {
+        displayName: data.displayName,
+        email: data.email,
+        role: data.role
+    });
+
+    return user.uid;
+}
+
+export async function listUsers(): Promise<UserProfile[]> {
+    const usersRef = collection(db, "users");
+    const q = query(usersRef);
+    const snap = await getDocs(q);
+    
+    return snap.docs.map(doc => ({
+        uid: doc.id,
+        ...doc.data()
+    } as UserProfile));
+}
+
+export async function deleteUser(uid: string) {
+    // Deleting a user should be done from a trusted server environment.
+    // This is a client-side simulation for the prototype.
+    const userDocRef = doc(db, 'users', uid);
+    await deleteDoc(userDocRef);
+}

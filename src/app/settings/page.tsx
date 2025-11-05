@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect } from "react";
-import { useForm, useFieldArray } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
@@ -13,14 +13,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Trash2 } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { listBankAccounts, createBankAccount, deleteBankAccount } from "@/lib/firestore";
-import type { BankAccount } from "@/lib/types";
+import { listBankAccounts, createBankAccount, deleteBankAccount, createUser, listUsers, deleteUser as deleteUserFromDb } from "@/lib/firestore";
+import type { BankAccount, UserProfile, Role } from "@/lib/types";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 type Currency = 'USD' | 'EUR' | 'GBP';
 type Rates = { [key in Currency]?: number };
@@ -33,6 +34,14 @@ const BankAccountSchema = z.object({
 });
 type BankAccountFormValues = z.infer<typeof BankAccountSchema>;
 
+const UserSchema = z.object({
+    displayName: z.string().min(1, "Ad zorunludur."),
+    email: z.string().email("Geçersiz e-posta adresi."),
+    password: z.string().min(6, "Şifre en az 6 karakter olmalıdır."),
+    role: z.enum(["admin", "user", "approver"]),
+});
+type UserFormValues = z.infer<typeof UserSchema>;
+
 
 export default function SettingsPage() {
   const [currencyMode, setCurrencyMode] = useState<'fixed' | 'live'>('live');
@@ -40,7 +49,9 @@ export default function SettingsPage() {
   const [liveRates, setLiveRates] = useState<Rates>({});
   const [isLoading, setIsLoading] = useState(false);
   const [isBankLoading, setBankLoading] = useState(false);
+  const [isUserLoading, setUserLoading] = useState(false);
   const [bankAccounts, setBankAccounts] = useState<BankAccount[]>([]);
+  const [users, setUsers] = useState<UserProfile[]>([]);
   const { toast } = useToast();
 
   const bankForm = useForm<BankAccountFormValues>({
@@ -48,8 +59,14 @@ export default function SettingsPage() {
     defaultValues: { bankName: "", iban: "", accountNumber: "", branch: "" },
   });
 
+  const userForm = useForm<UserFormValues>({
+    resolver: zodResolver(UserSchema),
+    defaultValues: { displayName: "", email: "", password: "", role: "user" },
+  });
+
   useEffect(() => {
     fetchBankAccounts();
+    fetchUsers();
     if (currencyMode === 'live') {
       fetchLiveRates();
     }
@@ -64,6 +81,17 @@ export default function SettingsPage() {
         toast({ variant: "destructive", title: "Hata", description: "Banka hesapları alınamadı." });
     }
     setBankLoading(false);
+  }
+
+  const fetchUsers = async () => {
+    setUserLoading(true);
+    try {
+      const userList = await listUsers();
+      setUsers(userList);
+    } catch (error) {
+       toast({ variant: "destructive", title: "Hata", description: "Kullanıcılar listelenemedi." });
+    }
+    setUserLoading(false);
   }
 
   const fetchLiveRates = async () => {
@@ -113,6 +141,23 @@ export default function SettingsPage() {
     setBankLoading(false);
   }
 
+  const onUserSubmit = async (values: UserFormValues) => {
+    setUserLoading(true);
+    try {
+        await createUser(values);
+        toast({ title: "Başarılı", description: "Yeni kullanıcı oluşturuldu." });
+        userForm.reset();
+        await fetchUsers();
+    } catch (error: any) {
+        let description = "Kullanıcı oluşturulamadı.";
+        if (error.code === 'auth/email-already-in-use') {
+            description = "Bu e-posta adresi zaten kullanılıyor.";
+        }
+        toast({ variant: "destructive", title: "Hata", description });
+    }
+    setUserLoading(false);
+  }
+
   const handleDeleteBankAccount = async (id: string) => {
     if (confirm("Bu banka hesabını silmek istediğinizden emin misiniz?")) {
         setBankLoading(true);
@@ -126,6 +171,22 @@ export default function SettingsPage() {
         setBankLoading(false);
     }
   }
+
+   const handleDeleteUser = async (uid: string) => {
+    if (confirm("Bu kullanıcıyı silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.")) {
+      setUserLoading(true);
+      try {
+        await deleteUserFromDb(uid);
+        toast({ title: "Başarılı", description: "Kullanıcı silindi." });
+        await fetchUsers();
+      } catch (error) {
+        toast({ variant: "destructive", title: "Hata", description: "Kullanıcı silinemedi." });
+      }
+      setUserLoading(false);
+    }
+  };
+
+  const getRoleName = (role: Role) => ({ admin: 'Yönetici', user: 'Kullanıcı', approver: 'Onaycı' }[role]);
 
   return (
     <div className="space-y-6">
@@ -228,6 +289,74 @@ export default function SettingsPage() {
                 </Table>
             </div>
           </AccordionContent>
+        </AccordionItem>
+        <AccordionItem value="item-3">
+            <AccordionTrigger className="text-xl">Kullanıcı Yönetimi</AccordionTrigger>
+            <AccordionContent>
+                <div className="space-y-6 pt-4">
+                    <p className="text-muted-foreground">Yeni kullanıcılar ekleyin ve mevcut kullanıcıların rollerini yönetin.</p>
+                    {/* Yeni Kullanıcı Formu */}
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Yeni Kullanıcı Oluştur</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <Form {...userForm}>
+                                <form onSubmit={userForm.handleSubmit(onUserSubmit)} className="grid md:grid-cols-2 gap-4 items-start">
+                                    <FormField control={userForm.control} name="displayName" render={({ field }) => ( <FormItem><FormLabel>Ad Soyad</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                                    <FormField control={userForm.control} name="email" render={({ field }) => ( <FormItem><FormLabel>E-posta</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                                    <FormField control={userForm.control} name="password" render={({ field }) => ( <FormItem><FormLabel>Parola</FormLabel><FormControl><Input type="password" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                                    <FormField control={userForm.control} name="role" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Rol</FormLabel>
+                                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                                <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                                                <SelectContent>
+                                                    <SelectItem value="admin">Yönetici</SelectItem>
+                                                    <SelectItem value="approver">Onaycı</SelectItem>
+                                                    <SelectItem value="user">Kullanıcı</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )} />
+                                    <Button type="submit" className="md:col-span-2" disabled={isUserLoading}>{isUserLoading ? 'Oluşturuluyor...' : 'Kullanıcı Oluştur'}</Button>
+                                </form>
+                            </Form>
+                        </CardContent>
+                    </Card>
+                    {/* Kullanıcı Listesi */}
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Ad Soyad</TableHead>
+                                <TableHead>E-posta</TableHead>
+                                <TableHead>Rol</TableHead>
+                                <TableHead><span className="sr-only">İşlemler</span></TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                             {isUserLoading ? (
+                                <TableRow><TableCell colSpan={4}><Skeleton className="h-10" /></TableCell></TableRow>
+                            ) : users.length > 0 ? users.map(user => (
+                                <TableRow key={user.uid}>
+                                    <TableCell>{user.displayName}</TableCell>
+                                    <TableCell>{user.email}</TableCell>
+                                    <TableCell className="capitalize">{getRoleName(user.role)}</TableCell>
+                                    <TableCell className="text-right">
+                                        <Button variant="ghost" size="icon" onClick={() => handleDeleteUser(user.uid)} disabled={isUserLoading}>
+                                            <Trash2 className="h-4 w-4" />
+                                            <span className="sr-only">Sil</span>
+                                        </Button>
+                                    </TableCell>
+                                </TableRow>
+                            )) : (
+                                <TableRow><TableCell colSpan={4} className="h-24 text-center">Hiç kullanıcı bulunamadı.</TableCell></TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
+                </div>
+            </AccordionContent>
         </AccordionItem>
       </Accordion>
     </div>

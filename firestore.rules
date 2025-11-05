@@ -42,12 +42,20 @@ service cloud.firestore {
       function isSignedIn() {
         return request.auth != null;
       }
+      
+      function isAdmin() {
+          return isSignedIn() && getUserRole() == 'admin';
+      }
+      
+      function getUserRole() {
+        return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+      }
 
-      allow get: if isOwner(userId);
-      allow list: if false;
-      allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isSignedIn() && isOwner(userId);
-      allow delete: if isSignedIn() && isOwner(userId);
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && (isOwner(userId) || isAdmin());
+      allow update: if isSignedIn() && (isOwner(userId) || isAdmin());
+      allow delete: if isAdmin();
     }
 
     /**
@@ -72,7 +80,7 @@ service cloud.firestore {
       }
 
       allow get, list: if true;
-      allow create: if isSignedIn();
+      allow create: if isAdminOrApprover();
       allow update, delete: if isAdminOrApprover();
     }
 
@@ -148,18 +156,26 @@ service cloud.firestore {
 
 
      /**
-     * @description Secure bank account data. Any signed-in user can manage their bank accounts.
+     * @description Secure bank account data. Only admins can manage bank accounts.
      * @path /bankAccounts/{bankAccountId}
-     * @allow (read, write) Any signed-in user can manage bank accounts.
-     * @deny (read, write) Unauthenticated users cannot manage bank accounts.
-     * @principle Enforces that any signed-in user can manage bank accounts.
+     * @allow (read, write) Admins can manage bank accounts.
+     * @deny (read, write) Non-admins cannot manage bank accounts.
+     * @principle Enforces admin-only access for bank account management.
      */
     match /bankAccounts/{bankAccountId} {
       function isSignedIn() {
         return request.auth != null;
       }
+      
+      function isAdmin() {
+          return isSignedIn() && getUserRole() == 'admin';
+      }
+      
+      function getUserRole() {
+        return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+      }
 
-      allow read, write: if isSignedIn();
+      allow read, write: if isAdmin();
     }
   }
 }
