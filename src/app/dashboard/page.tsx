@@ -1,16 +1,19 @@
 'use client';
 import { useEffect, useState, useMemo } from "react";
-import { getDashboardData, updatePayment } from "@/lib/firestore";
+import { getDashboardData, updatePayment, listBankAccounts } from "@/lib/firestore";
 import { KpiCard } from "@/components/dashboard/kpi-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Users, DollarSign, Hourglass, Building, Sigma, Check, CreditCard, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { Payment, PaymentStatus } from "@/lib/types";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
+import type { Payment, PaymentStatus, BankAccount } from "@/lib/types";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+
 
 type DashboardData = {
     allPayments: Payment[];
@@ -21,23 +24,34 @@ type Currency = 'TRY' | 'USD' | 'EUR' | 'GBP';
 type Rates = { [key in Currency]?: number };
 type StatusFilter = 'all' | 'approved' | 'paid';
 
+type BankSelectionModalState = {
+  open: boolean;
+  paymentId: string | null;
+  targetStatus: 'approved' | 'paid' | null;
+}
+
 export default function Dashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [rates, setRates] = useState<Rates>({ TRY: 1 });
   const [selectedCurrency, setSelectedCurrency] = useState<Currency>('TRY');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-  const [isModalOpen, setModalOpen] = useState(false);
+  const [isPendingModalOpen, setPendingModalOpen] = useState(false);
+  const [bankAccounts, setBankAccounts] = useState<BankAccount[]>([]);
+  const [bankSelectionModalState, setBankSelectionModalState] = useState<BankSelectionModalState>({ open: false, paymentId: null, targetStatus: null });
+  const [selectedBank, setSelectedBank] = useState<string>('');
   const { toast } = useToast();
 
   const fetchDashboardData = async () => {
       try {
-        const [dashboardData, ratesResponse] = await Promise.all([
+        const [dashboardData, ratesResponse, banksData] = await Promise.all([
           getDashboardData(),
-          fetch('https://api.frankfurter.app/latest?from=TRY&to=USD,EUR,GBP').catch(() => null)
+          fetch('https://api.frankfurter.app/latest?from=TRY&to=USD,EUR,GBP').catch(() => null),
+          listBankAccounts()
         ]);
         
         setData(dashboardData);
+        setBankAccounts(banksData);
 
         if (ratesResponse && ratesResponse.ok) {
           const ratesData = await ratesResponse.json();
@@ -97,16 +111,28 @@ export default function Dashboard() {
         .sort((a, b) => b.amount - a.amount)
         .slice(0, 5);
   }, [filteredPayments]);
+  
+  const handleOpenBankSelection = (paymentId: string, targetStatus: 'approved' | 'paid') => {
+    setBankSelectionModalState({ open: true, paymentId, targetStatus });
+  };
+  
+  const handleConfirmBankSelection = async () => {
+    const { paymentId, targetStatus } = bankSelectionModalState;
+    if (!paymentId || !targetStatus || !selectedBank) {
+      toast({ variant: "destructive", title: "Hata", description: "Lütfen bir banka seçin." });
+      return;
+    }
 
-  const handleStatusUpdate = async (paymentId: string, newStatus: 'approved' | 'paid') => {
     try {
-      await updatePayment(paymentId, { status: newStatus });
+      await updatePayment(paymentId, { status: targetStatus, bankName: selectedBank });
       toast({
         title: "Başarılı",
-        description: `Ödeme durumu güncellendi: ${newStatus}`,
+        description: `Ödeme durumu '${targetStatus}' olarak güncellendi ve banka atandı.`,
       });
-      // Refresh data
-      await fetchDashboardData();
+      setBankSelectionModalState({ open: false, paymentId: null, targetStatus: null });
+      setSelectedBank('');
+      setPendingModalOpen(false); // Close the main modal as well
+      await fetchDashboardData(); // Refresh all data
     } catch (error) {
       toast({
         variant: "destructive",
@@ -121,7 +147,7 @@ export default function Dashboard() {
     if (typeof rate !== 'number') {
       return '...';
     }
-    const convertedAmount = amount / rate; // Corrected conversion
+    const convertedAmount = amount / rate;
     return convertedAmount.toLocaleString("tr-TR", { style: "currency", currency: to });
   };
   
@@ -140,7 +166,7 @@ export default function Dashboard() {
         <KpiCard title="Toplam Tutar" value={convertAndFormat(kpi.total, selectedCurrency)} icon={Sigma} />
         <KpiCard title="Onaylanmış" value={convertAndFormat(kpi.approved, selectedCurrency)} icon={Check} />
         
-        <Dialog open={isModalOpen} onOpenChange={setModalOpen}>
+        <Dialog open={isPendingModalOpen} onOpenChange={setPendingModalOpen}>
             <DialogTrigger asChild>
                 <div className="relative cursor-pointer">
                     <KpiCard title="Beklemede" value={convertAndFormat(kpi.pending, selectedCurrency)} icon={Hourglass} />
@@ -182,10 +208,10 @@ export default function Dashboard() {
                                                 </Button>
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent>
-                                                <DropdownMenuItem onClick={() => handleStatusUpdate(payment.id, 'approved')}>
+                                                <DropdownMenuItem onClick={() => handleOpenBankSelection(payment.id, 'approved')}>
                                                     Onayla
                                                 </DropdownMenuItem>
-                                                <DropdownMenuItem onClick={() => handleStatusUpdate(payment.id, 'paid')}>
+                                                <DropdownMenuItem onClick={() => handleOpenBankSelection(payment.id, 'paid')}>
                                                     Ödendi Olarak İşaretle
                                                 </DropdownMenuItem>
                                             </DropdownMenuContent>
@@ -285,6 +311,39 @@ export default function Dashboard() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Bank Selection Modal */}
+      <Dialog open={bankSelectionModalState.open} onOpenChange={(isOpen) => setBankSelectionModalState(prev => ({...prev, open: isOpen}))}>
+          <DialogContent>
+              <DialogHeader>
+                  <DialogTitle>Banka Seçimi</DialogTitle>
+                  <DialogDescription>
+                    Bu ödeme işlemini onaylamak veya ödemek için bir banka hesabı seçin.
+                  </DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-4 py-4">
+                  <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="bank-select" className="text-right">Banka</Label>
+                      <Select value={selectedBank} onValueChange={setSelectedBank}>
+                          <SelectTrigger id="bank-select" className="col-span-3">
+                              <SelectValue placeholder="Bir banka seçin..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                              {bankAccounts.map(account => (
+                                  <SelectItem key={account.id} value={account.bankName}>
+                                      {account.bankName} - {account.iban}
+                                  </SelectItem>
+                              ))}
+                          </SelectContent>
+                      </Select>
+                  </div>
+              </div>
+              <DialogFooter>
+                  <Button variant="outline" onClick={() => setBankSelectionModalState({ open: false, paymentId: null, targetStatus: null })}>İptal</Button>
+                  <Button onClick={handleConfirmBankSelection}>Kaydet</Button>
+              </DialogFooter>
+          </DialogContent>
+      </Dialog>
     </div>
   )
 }
