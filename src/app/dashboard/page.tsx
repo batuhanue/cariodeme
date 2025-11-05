@@ -1,13 +1,16 @@
 'use client';
 import { useEffect, useState, useMemo } from "react";
-import { getDashboardData } from "@/lib/firestore";
+import { getDashboardData, updatePayment } from "@/lib/firestore";
 import { KpiCard } from "@/components/dashboard/kpi-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Users, DollarSign, Hourglass, Building, Sigma, Check, CreditCard } from "lucide-react";
+import { Users, DollarSign, Hourglass, Building, Sigma, Check, CreditCard, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Payment, PaymentStatus } from "@/lib/types";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useToast } from "@/hooks/use-toast";
 
 type DashboardData = {
     allPayments: Payment[];
@@ -24,25 +27,25 @@ export default function Dashboard() {
   const [rates, setRates] = useState<Rates>({ TRY: 1 });
   const [selectedCurrency, setSelectedCurrency] = useState<Currency>('TRY');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [isModalOpen, setModalOpen] = useState(false);
+  const { toast } = useToast();
 
-  useEffect(() => {
-    async function fetchData() {
-      setLoading(true);
+  const fetchDashboardData = async () => {
       try {
         const [dashboardData, ratesResponse] = await Promise.all([
           getDashboardData(),
-          fetch('https://api.frankfurter.app/latest?from=TRY&to=USD,EUR,GBP')
+          fetch('https://api.frankfurter.app/latest?from=TRY&to=USD,EUR,GBP').catch(() => null)
         ]);
         
         setData(dashboardData);
 
-        if (ratesResponse.ok) {
+        if (ratesResponse && ratesResponse.ok) {
           const ratesData = await ratesResponse.json();
           setRates({
             TRY: 1,
-            USD: ratesData.rates.USD,
-            EUR: ratesData.rates.EUR,
-            GBP: ratesData.rates.GBP,
+            USD: 1 / ratesData.rates.USD,
+            EUR: 1 / ratesData.rates.EUR,
+            GBP: 1 / ratesData.rates.GBP,
           });
         } else {
            console.error("Döviz kurları alınamadı.");
@@ -53,9 +56,17 @@ export default function Dashboard() {
       } finally {
         setLoading(false);
       }
-    }
-    fetchData();
+    };
+
+  useEffect(() => {
+    setLoading(true);
+    fetchDashboardData();
   }, []);
+
+  const pendingPayments = useMemo(() => {
+    if (!data) return [];
+    return data.allPayments.filter(p => p.status === 'pending');
+  }, [data]);
 
   const filteredPayments = useMemo(() => {
     if (!data) return [];
@@ -87,13 +98,30 @@ export default function Dashboard() {
         .slice(0, 5);
   }, [filteredPayments]);
 
+  const handleStatusUpdate = async (paymentId: string, newStatus: 'approved' | 'paid') => {
+    try {
+      await updatePayment(paymentId, { status: newStatus });
+      toast({
+        title: "Başarılı",
+        description: `Ödeme durumu güncellendi: ${newStatus}`,
+      });
+      // Refresh data
+      await fetchDashboardData();
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Hata",
+        description: "Ödeme durumu güncellenemedi.",
+      });
+    }
+  };
 
   const convertAndFormat = (amount: number, to: Currency) => {
     const rate = rates[to];
     if (typeof rate !== 'number') {
       return '...';
     }
-    const convertedAmount = amount * rate;
+    const convertedAmount = amount / rate; // Corrected conversion
     return convertedAmount.toLocaleString("tr-TR", { style: "currency", currency: to });
   };
   
@@ -111,13 +139,76 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiCard title="Toplam Tutar" value={convertAndFormat(kpi.total, selectedCurrency)} icon={Sigma} />
         <KpiCard title="Onaylanmış" value={convertAndFormat(kpi.approved, selectedCurrency)} icon={Check} />
-        <KpiCard title="Beklemede" value={convertAndFormat(kpi.pending, selectedCurrency)} icon={Hourglass} />
+        
+        <Dialog open={isModalOpen} onOpenChange={setModalOpen}>
+            <DialogTrigger asChild>
+                <div className="relative cursor-pointer">
+                    <KpiCard title="Beklemede" value={convertAndFormat(kpi.pending, selectedCurrency)} icon={Hourglass} />
+                    {kpi.pending > 0 && (
+                        <div className="absolute top-2 right-2 h-3 w-3 rounded-full bg-red-500" />
+                    )}
+                </div>
+            </DialogTrigger>
+            <DialogContent className="max-w-4xl">
+                <DialogHeader>
+                    <DialogTitle>Beklemedeki Ödemeler</DialogTitle>
+                    <DialogDescription>
+                        Onay veya ödeme bekleyen tüm ödemelerin listesi.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="max-h-[60vh] overflow-y-auto">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Firma</TableHead>
+                                <TableHead>Talep Eden</TableHead>
+                                <TableHead className="text-right">Tutar</TableHead>
+                                <TableHead>Vade Tarihi</TableHead>
+                                <TableHead><span className="sr-only">İşlemler</span></TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {pendingPayments.length > 0 ? pendingPayments.map(payment => (
+                                <TableRow key={payment.id}>
+                                    <TableCell className="font-medium">{payment.companyName}</TableCell>
+                                    <TableCell>{payment.requesterName}</TableCell>
+                                    <TableCell className="text-right">{formatTRY(payment.amount)}</TableCell>
+                                    <TableCell>{new Date(payment.dueDate).toLocaleDateString()}</TableCell>
+                                    <TableCell className="text-right">
+                                       <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <Button variant="ghost" size="icon">
+                                                    <MoreHorizontal className="h-4 w-4" />
+                                                </Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent>
+                                                <DropdownMenuItem onClick={() => handleStatusUpdate(payment.id, 'approved')}>
+                                                    Onayla
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem onClick={() => handleStatusUpdate(payment.id, 'paid')}>
+                                                    Ödendi Olarak İşaretle
+                                                </DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
+                                    </TableCell>
+                                </TableRow>
+                            )) : (
+                                <TableRow>
+                                    <TableCell colSpan={5} className="h-24 text-center">Beklemede ödeme bulunmuyor.</TableCell>
+                                </TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
+                </div>
+            </DialogContent>
+        </Dialog>
+
         <KpiCard title="Ödenmiş" value={convertAndFormat(kpi.paid, selectedCurrency)} icon={CreditCard} />
       </div>
       
       <div className="flex justify-center gap-2">
         {(['TRY', 'USD', 'EUR', 'GBP'] as Currency[]).map(currency => (
-          <Button 
+          rates[currency] && <Button 
             key={currency} 
             variant={selectedCurrency === currency ? 'secondary' : 'outline'}
             onClick={() => setSelectedCurrency(currency)}

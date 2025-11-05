@@ -46,6 +46,11 @@ export type Payment = {
   updatedAt: Date;
 };
 
+export type PaymentWithIdAndCompany = Payment & {
+    id: string;
+    company: Company;
+};
+
 export type UserProfile = {
   uid: string;
   email: string | null;
