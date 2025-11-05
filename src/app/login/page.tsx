@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { useFirebase } from '@/firebase';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import Image from 'next/image';
+import { useTheme } from 'next-themes';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -27,6 +28,10 @@ export default function LoginPage() {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const { auth } = useFirebase();
+  const { resolvedTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => setMounted(true), []);
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -65,8 +70,19 @@ export default function LoginPage() {
       </div>
       <div className="flex items-center justify-center py-12">
         <div className="mx-auto grid w-[350px] gap-6">
-            <div className="grid gap-2 text-center">
-                <h1 className="text-3xl font-bold text-primary">INVITROLAB</h1>
+            <div className="grid gap-4 text-center">
+                <div className="flex justify-center items-center flex-col gap-2">
+                  {mounted && (
+                    <>
+                      {resolvedTheme === 'dark' ? (
+                        <Image src="/light.png" alt="Nukleus Logo" width={60} height={16} />
+                      ) : (
+                        <Image src="/dark logo.png" alt="Nukleus Logo" width={60} height={16} />
+                      )}
+                    </>
+                  )}
+                  <h1 className="text-2xl font-bold">Nukleus</h1>
+                </div>
                 <p className="text-balance text-muted-foreground">
                     Ödeme takip sistemine erişmek için bilgilerinizi girin
                 </p>
