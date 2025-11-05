@@ -15,6 +15,12 @@ import { Trash2 } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { listBankAccounts, createBankAccount, deleteBankAccount } from "@/lib/firestore";
 import type { BankAccount } from "@/lib/types";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
 
 type Currency = 'USD' | 'EUR' | 'GBP';
 type Rates = { [key in Currency]?: number };
@@ -124,107 +130,106 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold">Ayarlar</h1>
-      <Card>
-        <CardHeader>
-          <CardTitle>Döviz Kuru Ayarları</CardTitle>
-          <CardDescription>
-            Uygulamada kullanılacak döviz kuru türünü seçin.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <RadioGroup value={currencyMode} onValueChange={(value: 'fixed' | 'live') => setCurrencyMode(value)}>
-            <div className="flex items-center space-x-2">
-              <RadioGroupItem value="fixed" id="r-fixed" />
-              <Label htmlFor="r-fixed">Sabit Kur</Label>
-            </div>
-            <div className="flex items-center space-x-2">
-              <RadioGroupItem value="live" id="r-live" />
-              <Label htmlFor="r-live">Canlı Kur (API)</Label>
-            </div>
-          </RadioGroup>
-          {currencyMode === 'fixed' && (
-            <Card className="bg-muted/40">
-              <CardHeader><CardTitle className="text-lg">Sabit Kurları Tanımla</CardTitle><CardDescription>Türk Lirası'nın (TRY) yabancı para birimleri karşısındaki değerini girin.</CardDescription></CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div><Label htmlFor="usd-fixed">1 Amerikan Doları (USD)</Label><Input id="usd-fixed" type="number" placeholder="örn. 32.50" value={fixedRates.USD || ''} onChange={(e) => handleFixedRateChange('USD', e.target.value)} /></div>
-                  <div><Label htmlFor="eur-fixed">1 Euro (EUR)</Label><Input id="eur-fixed" type="number" placeholder="örn. 35.20" value={fixedRates.EUR || ''} onChange={(e) => handleFixedRateChange('EUR', e.target.value)} /></div>
-                  <div><Label htmlFor="gbp-fixed">1 İngiliz Sterlini (GBP)</Label><Input id="gbp-fixed" type="number" placeholder="örn. 41.10" value={fixedRates.GBP || ''} onChange={(e) => handleFixedRateChange('GBP', e.target.value)} /></div>
+      <Accordion type="single" collapsible className="w-full" defaultValue="item-1">
+        <AccordionItem value="item-1">
+          <AccordionTrigger className="text-xl">Döviz Kuru Ayarları</AccordionTrigger>
+          <AccordionContent>
+            <div className="space-y-6 pt-4">
+              <p className="text-muted-foreground">Uygulamada kullanılacak döviz kuru türünü seçin.</p>
+              <RadioGroup value={currencyMode} onValueChange={(value: 'fixed' | 'live') => setCurrencyMode(value)}>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="fixed" id="r-fixed" />
+                  <Label htmlFor="r-fixed">Sabit Kur</Label>
                 </div>
-              </CardContent>
-            </Card>
-          )}
-          {currencyMode === 'live' && (
-            <Card className="bg-muted/40">
-              <CardHeader className="flex flex-row items-center justify-between">
-                <div><CardTitle className="text-lg">Canlı Kurlar (Frankfurter.app)</CardTitle><CardDescription>Anlık olarak güncellenen Türk Lirası (TRY) karşılıkları.</CardDescription></div>
-                <Button variant="outline" size="sm" onClick={fetchLiveRates} disabled={isLoading}>{isLoading ? 'Yenileniyor...' : 'Yenile'}</Button>
-              </CardHeader>
-              <CardContent>
-                {isLoading ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4"><Skeleton className="h-16 w-full" /><Skeleton className="h-16 w-full" /><Skeleton className="h-16 w-full" /></div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div className="p-4 bg-background rounded-lg"><p className="text-sm text-muted-foreground">Amerikan Doları (USD)</p><p className="text-2xl font-bold">₺{liveRates.USD?.toFixed(4) || '...'}</p></div>
-                    <div className="p-4 bg-background rounded-lg"><p className="text-sm text-muted-foreground">Euro (EUR)</p><p className="text-2xl font-bold">₺{liveRates.EUR?.toFixed(4) || '...'}</p></div>
-                    <div className="p-4 bg-background rounded-lg"><p className="text-sm text-muted-foreground">İngiliz Sterlini (GBP)</p><p className="text-2xl font-bold">₺{liveRates.GBP?.toFixed(4) || '...'}</p></div>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          )}
-          <Button onClick={handleSaveSettings}>Döviz Ayarlarını Kaydet</Button>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Ödeme Yapan Banka Hesapları</CardTitle>
-          <CardDescription>Ödeme taleplerinde kullanılacak banka hesaplarını yönetin.</CardDescription>
-        </CardHeader>
-        <CardContent>
-            <Form {...bankForm}>
-                <form onSubmit={bankForm.handleSubmit(onBankSubmit)} className="grid md:grid-cols-5 gap-4 mb-6 items-start">
-                    <FormField control={bankForm.control} name="bankName" render={({ field }) => ( <FormItem><FormLabel>Banka Adı</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={bankForm.control} name="iban" render={({ field }) => ( <FormItem><FormLabel>IBAN</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={bankForm.control} name="accountNumber" render={({ field }) => ( <FormItem><FormLabel>Hesap No</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={bankForm.control} name="branch" render={({ field }) => ( <FormItem><FormLabel>Şube</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <Button type="submit" className="self-end" disabled={isBankLoading}>{isBankLoading ? 'Ekleniyor...' : 'Banka Ekle'}</Button>
-                </form>
-            </Form>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Banka Adı</TableHead>
-                  <TableHead>IBAN</TableHead>
-                  <TableHead>Hesap No</TableHead>
-                  <TableHead>Şube</TableHead>
-                  <TableHead><span className="sr-only">İşlemler</span></TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isBankLoading ? (
-                  <TableRow><TableCell colSpan={5}><Skeleton className="h-10" /></TableCell></TableRow>
-                ) : bankAccounts.length > 0 ? bankAccounts.map(account => (
-                  <TableRow key={account.id}>
-                    <TableCell>{account.bankName}</TableCell>
-                    <TableCell className="font-mono">{account.iban}</TableCell>
-                    <TableCell>{account.accountNumber || "—"}</TableCell>
-                    <TableCell>{account.branch || "—"}</TableCell>
-                    <TableCell className="text-right">
-                      <Button variant="ghost" size="icon" onClick={() => handleDeleteBankAccount(account.id)} disabled={isBankLoading}>
-                          <Trash2 className="h-4 w-4" />
-                          <span className="sr-only">Sil</span>
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                )) : (
-                  <TableRow><TableCell colSpan={5} className="h-24 text-center">Henüz banka hesabı eklenmemiş.</TableCell></TableRow>
-                )}
-              </TableBody>
-            </Table>
-        </CardContent>
-      </Card>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="live" id="r-live" />
+                  <Label htmlFor="r-live">Canlı Kur (API)</Label>
+                </div>
+              </RadioGroup>
+              {currencyMode === 'fixed' && (
+                <Card className="bg-muted/40">
+                  <CardHeader><CardTitle className="text-lg">Sabit Kurları Tanımla</CardTitle><CardDescription>Türk Lirası'nın (TRY) yabancı para birimleri karşısındaki değerini girin.</CardDescription></CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <div><Label htmlFor="usd-fixed">1 Amerikan Doları (USD)</Label><Input id="usd-fixed" type="number" placeholder="örn. 32.50" value={fixedRates.USD || ''} onChange={(e) => handleFixedRateChange('USD', e.target.value)} /></div>
+                      <div><Label htmlFor="eur-fixed">1 Euro (EUR)</Label><Input id="eur-fixed" type="number" placeholder="örn. 35.20" value={fixedRates.EUR || ''} onChange={(e) => handleFixedRateChange('EUR', e.target.value)} /></div>
+                      <div><Label htmlFor="gbp-fixed">1 İngiliz Sterlini (GBP)</Label><Input id="gbp-fixed" type="number" placeholder="örn. 41.10" value={fixedRates.GBP || ''} onChange={(e) => handleFixedRateChange('GBP', e.target.value)} /></div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+              {currencyMode === 'live' && (
+                <Card className="bg-muted/40">
+                  <CardHeader className="flex flex-row items-center justify-between">
+                    <div><CardTitle className="text-lg">Canlı Kurlar (Frankfurter.app)</CardTitle><CardDescription>Anlık olarak güncellenen Türk Lirası (TRY) karşılıkları.</CardDescription></div>
+                    <Button variant="outline" size="sm" onClick={fetchLiveRates} disabled={isLoading}>{isLoading ? 'Yenileniyor...' : 'Yenile'}</Button>
+                  </CardHeader>
+                  <CardContent>
+                    {isLoading ? (
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4"><Skeleton className="h-16 w-full" /><Skeleton className="h-16 w-full" /><Skeleton className="h-16 w-full" /></div>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div className="p-4 bg-background rounded-lg"><p className="text-sm text-muted-foreground">Amerikan Doları (USD)</p><p className="text-2xl font-bold">₺{liveRates.USD?.toFixed(4) || '...'}</p></div>
+                        <div className="p-4 bg-background rounded-lg"><p className="text-sm text-muted-foreground">Euro (EUR)</p><p className="text-2xl font-bold">₺{liveRates.EUR?.toFixed(4) || '...'}</p></div>
+                        <div className="p-4 bg-background rounded-lg"><p className="text-sm text-muted-foreground">İngiliz Sterlini (GBP)</p><p className="text-2xl font-bold">₺{liveRates.GBP?.toFixed(4) || '...'}</p></div>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
+              <Button onClick={handleSaveSettings}>Döviz Ayarlarını Kaydet</Button>
+            </div>
+          </AccordionContent>
+        </AccordionItem>
+        <AccordionItem value="item-2">
+          <AccordionTrigger className="text-xl">Ödeme Yapan Banka Hesapları</AccordionTrigger>
+          <AccordionContent>
+            <div className="space-y-6 pt-4">
+                 <p className="text-muted-foreground">Ödeme taleplerinde kullanılacak banka hesaplarını yönetin.</p>
+                <Form {...bankForm}>
+                    <form onSubmit={bankForm.handleSubmit(onBankSubmit)} className="grid md:grid-cols-5 gap-4 mb-6 items-start">
+                        <FormField control={bankForm.control} name="bankName" render={({ field }) => ( <FormItem><FormLabel>Banka Adı</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                        <FormField control={bankForm.control} name="iban" render={({ field }) => ( <FormItem><FormLabel>IBAN</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                        <FormField control={bankForm.control} name="accountNumber" render={({ field }) => ( <FormItem><FormLabel>Hesap No</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                        <FormField control={bankForm.control} name="branch" render={({ field }) => ( <FormItem><FormLabel>Şube</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                        <Button type="submit" className="self-end" disabled={isBankLoading}>{isBankLoading ? 'Ekleniyor...' : 'Banka Ekle'}</Button>
+                    </form>
+                </Form>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Banka Adı</TableHead>
+                      <TableHead>IBAN</TableHead>
+                      <TableHead>Hesap No</TableHead>
+                      <TableHead>Şube</TableHead>
+                      <TableHead><span className="sr-only">İşlemler</span></TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {isBankLoading ? (
+                      <TableRow><TableCell colSpan={5}><Skeleton className="h-10" /></TableCell></TableRow>
+                    ) : bankAccounts.length > 0 ? bankAccounts.map(account => (
+                      <TableRow key={account.id}>
+                        <TableCell>{account.bankName}</TableCell>
+                        <TableCell className="font-mono">{account.iban}</TableCell>
+                        <TableCell>{account.accountNumber || "—"}</TableCell>
+                        <TableCell>{account.branch || "—"}</TableCell>
+                        <TableCell className="text-right">
+                          <Button variant="ghost" size="icon" onClick={() => handleDeleteBankAccount(account.id)} disabled={isBankLoading}>
+                              <Trash2 className="h-4 w-4" />
+                              <span className="sr-only">Sil</span>
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    )) : (
+                      <TableRow><TableCell colSpan={5} className="h-24 text-center">Henüz banka hesabı eklenmemiş.</TableCell></TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+            </div>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
     </div>
   );
 }
