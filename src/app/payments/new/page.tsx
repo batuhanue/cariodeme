@@ -100,7 +100,7 @@ export default function NewPaymentPage() {
                 <FormField control={form.control} name="requesterName" render={({ field }) => (
                   <FormItem>
                     <FormLabel>Talep Eden</FormLabel>
-                    <FormControl><Input placeholder="John Doe" {...field} /></FormControl>
+                    <FormControl><Input {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
