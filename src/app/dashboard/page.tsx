@@ -177,8 +177,9 @@ export default function Dashboard() {
         .slice(0, 5);
   }, [filteredPayments]);
 
-   const monthlyPaymentData = useMemo(() => {
+  const monthlyPaymentData = useMemo(() => {
     if (!data) return [];
+    const monthNames = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
     const monthlyTotals = Array.from({ length: 12 }, () => 0);
     const paymentsToConsider = data.allPayments.filter(p => p.status === 'paid' || p.status === 'approved');
 
@@ -187,10 +188,10 @@ export default function Dashboard() {
         monthlyTotals[month] += payment.amount;
     });
 
-    return tr.localize?.monthNames.map((monthName, index) => ({
-        month: monthName.substring(0,3),
+    return monthNames.map((monthName, index) => ({
+        month: monthName,
         total: monthlyTotals[index],
-    })) || [];
+    }));
   }, [data]);
 
   const departmentChartData = useMemo(() => {
@@ -694,3 +695,5 @@ function DashboardSkeleton() {
         </div>
     );
 }
+
+    
