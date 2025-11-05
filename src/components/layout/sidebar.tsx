@@ -96,7 +96,10 @@ export function Sidebar() {
               </Link>
               )}
             </div>
-            <div className="flex items-center gap-1">
+            <div className={cn(
+                "flex items-center gap-1",
+                sidebarState === 'collapsed' && "flex-col"
+              )}>
               <Notifications />
               <SidebarTrigger className="size-8" />
             </div>
