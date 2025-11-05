@@ -5,16 +5,10 @@ import { listPaymentTemplates, createPaymentFromTemplate, deletePaymentTemplate 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PlusCircle, Send, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { PlusCircle, Send, Pencil, Trash2 } from "lucide-react";
 import type { PaymentTemplate } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 
 function PaymentTemplatesPageContent() {
   const [templates, setTemplates] = useState<PaymentTemplate[]>([]);
@@ -110,29 +104,22 @@ function PaymentTemplatesPageContent() {
                       <TableCell>{t.description || "—"}</TableCell>
                       <TableCell className="text-right font-mono">{t.amount.toLocaleString("tr-TR", { style: "currency", currency: "TRY" })}</TableCell>
                       <TableCell className="text-right">
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon" disabled={sending === t.id}>
-                                    <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                                <DropdownMenuItem onClick={() => handleSendForApproval(t)}>
-                                    <Send className="mr-2 h-4 w-4" />
-                                    <span>Onaya Gönder</span>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem asChild>
-                                    <Link href={`/templates/${t.id}`}>
-                                        <Pencil className="mr-2 h-4 w-4" />
-                                        <span>Düzenle</span>
-                                    </Link>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleDelete(t.id)} className="text-destructive">
-                                    <Trash2 className="mr-2 h-4 w-4" />
-                                    <span>Sil</span>
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
+                        <div className="flex justify-end items-center gap-2">
+                            <Button variant="outline" size="sm" onClick={() => handleSendForApproval(t)} disabled={sending === t.id}>
+                                <Send className="mr-2 h-4 w-4" />
+                                Onaya Gönder
+                            </Button>
+                            <Button variant="ghost" size="icon" asChild>
+                                <Link href={`/templates/${t.id}`}>
+                                    <Pencil className="h-4 w-4" />
+                                    <span className="sr-only">Düzenle</span>
+                                </Link>
+                            </Button>
+                            <Button variant="ghost" size="icon" onClick={() => handleDelete(t.id)} className="text-destructive hover:text-destructive">
+                                <Trash2 className="h-4 w-4" />
+                                <span className="sr-only">Sil</span>
+                            </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))
