@@ -57,17 +57,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="w-full lg:grid lg:min-h-screen lg:grid-cols-2">
-      <div className="hidden bg-gray-100 lg:block dark:bg-gray-800">
-         <Image
-            src="https://picsum.photos/seed/1/1280/800"
-            alt="Image"
-            width="1920"
-            height="1080"
-            data-ai-hint="office background"
-            className="h-full w-full object-cover"
-          />
-      </div>
+    <div className="w-full lg:grid lg:min-h-screen lg:grid-cols-1">
       <div className="flex items-center justify-center py-12">
         <div className="mx-auto grid w-[350px] gap-6">
             <div className="grid gap-4 text-center">
@@ -75,9 +65,9 @@ export default function LoginPage() {
                   {mounted && (
                     <>
                       {resolvedTheme === 'dark' ? (
-                        <Image src="/light.png" alt="Nukleus Logo" width={60} height={16} />
+                        <Image src="/light.png" alt="Nukleus Logo" width={120} height={32} />
                       ) : (
-                        <Image src="/dark logo.png" alt="Nukleus Logo" width={60} height={16} />
+                        <Image src="/dark logo.png" alt="Nukleus Logo" width={120} height={32} />
                       )}
                     </>
                   )}
