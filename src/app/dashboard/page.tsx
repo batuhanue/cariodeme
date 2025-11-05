@@ -5,7 +5,7 @@ import { KpiCard } from "@/components/dashboard/kpi-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Users, DollarSign, Hourglass, Building, Sigma, Check, CreditCard, MoreHorizontal } from "lucide-react";
+import { Users, DollarSign, Hourglass, Building, Sigma, Check, CreditCard, MoreHorizontal, Expand, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Payment, PaymentStatus, BankAccount } from "@/lib/types";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog";
@@ -30,6 +30,11 @@ type BankSelectionModalState = {
   targetStatus: 'approved' | 'paid' | null;
 }
 
+type BankDetails = {
+    name: string;
+    payments: Payment[];
+}
+
 export default function Dashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -40,6 +45,8 @@ export default function Dashboard() {
   const [bankAccounts, setBankAccounts] = useState<BankAccount[]>([]);
   const [bankSelectionModalState, setBankSelectionModalState] = useState<BankSelectionModalState>({ open: false, paymentId: null, targetStatus: null });
   const [selectedBank, setSelectedBank] = useState<string>('');
+  const [isBankTotalsModalOpen, setBankTotalsModalOpen] = useState(false);
+  const [selectedBankDetails, setSelectedBankDetails] = useState<BankDetails | null>(null);
   const { toast } = useToast();
 
   const fetchDashboardData = async () => {
@@ -89,8 +96,10 @@ export default function Dashboard() {
   }, [data, statusFilter]);
 
   const bankTotals = useMemo(() => {
+    if (!data) return [];
+    const paidPayments = data.allPayments.filter(p => p.status === 'paid');
     const bankTotalsMap = new Map<string, { amount: number; count: number }>();
-    filteredPayments.forEach(p => {
+    paidPayments.forEach(p => {
         if (!p.bankName) return;
         const entry = bankTotalsMap.get(p.bankName) || { amount: 0, count: 0 };
         entry.amount += p.amount;
@@ -98,11 +107,13 @@ export default function Dashboard() {
         bankTotalsMap.set(p.bankName, entry);
     });
     return Array.from(bankTotalsMap.entries()).map(([name, data]) => ({ name, ...data }));
-  }, [filteredPayments]);
+  }, [data]);
 
   const topCompanies = useMemo(() => {
+    if (!data) return [];
+    const paidPayments = data.allPayments.filter(p => p.status === 'paid');
     const topCompaniesMap = new Map<string, number>();
-    filteredPayments.forEach(p => {
+    paidPayments.forEach(p => {
         const total = topCompaniesMap.get(p.companyName) || 0;
         topCompaniesMap.set(p.companyName, total + p.amount);
     });
@@ -110,7 +121,7 @@ export default function Dashboard() {
         .map(([name, amount]) => ({ name, amount }))
         .sort((a, b) => b.amount - a.amount)
         .slice(0, 5);
-  }, [filteredPayments]);
+  }, [data]);
   
   const handleOpenBankSelection = (paymentId: string, targetStatus: 'approved' | 'paid') => {
     setBankSelectionModalState({ open: true, paymentId, targetStatus });
@@ -141,6 +152,25 @@ export default function Dashboard() {
       });
     }
   };
+
+  const handleBankRowClick = (bankName: string) => {
+    if (!data) return;
+    const paidPayments = data.allPayments.filter(p => p.status === 'paid');
+    const bankPayments = paidPayments.filter(p => p.bankName === bankName);
+    setSelectedBankDetails({ name: bankName, payments: bankPayments });
+  }
+
+  const handleBackToBankTotals = () => {
+    setSelectedBankDetails(null);
+  }
+
+  useEffect(() => {
+    // Reset detail view when main modal is closed
+    if (!isBankTotalsModalOpen) {
+      setSelectedBankDetails(null);
+    }
+  }, [isBankTotalsModalOpen]);
+
 
   const convertAndFormat = (amount: number, to: Currency) => {
     const rate = rates[to];
@@ -259,31 +289,104 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
-          <CardHeader>
-            <CardTitle>Banka Toplamları</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Banka</TableHead>
-                  <TableHead className="text-right">Adet</TableHead>
-                  <TableHead className="text-right">Tutar</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {bankTotals.length > 0 ? bankTotals.map(b => (
-                  <TableRow key={b.name}>
-                    <TableCell className="font-medium">{b.name}</TableCell>
-                    <TableCell className="text-right">{b.count}</TableCell>
-                    <TableCell className="text-right">{formatTRY(b.amount)}</TableCell>
-                  </TableRow>
-                )) : (
-                  <TableRow><TableCell colSpan={3} className="h-24 text-center">Bu filtre için veri yok.</TableCell></TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </CardContent>
+            <Dialog open={isBankTotalsModalOpen} onOpenChange={setBankTotalsModalOpen}>
+                <CardHeader className="flex flex-row items-center justify-between">
+                    <CardTitle>Banka Toplamları</CardTitle>
+                    <DialogTrigger asChild>
+                        <Button variant="ghost" size="icon"><Expand className="h-4 w-4" /></Button>
+                    </DialogTrigger>
+                </CardHeader>
+                <CardContent>
+                    <Table>
+                    <TableHeader>
+                        <TableRow>
+                        <TableHead>Banka</TableHead>
+                        <TableHead className="text-right">Adet</TableHead>
+                        <TableHead className="text-right">Tutar</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {bankTotals.length > 0 ? bankTotals.slice(0,5).map(b => (
+                        <TableRow key={b.name}>
+                            <TableCell className="font-medium">{b.name}</TableCell>
+                            <TableCell className="text-right">{b.count}</TableCell>
+                            <TableCell className="text-right">{formatTRY(b.amount)}</TableCell>
+                        </TableRow>
+                        )) : (
+                        <TableRow><TableCell colSpan={3} className="h-24 text-center">Ödenmiş ödeme yok.</TableCell></TableRow>
+                        )}
+                    </TableBody>
+                    </Table>
+                </CardContent>
+                 <DialogContent className="max-w-4xl">
+                   {selectedBankDetails ? (
+                        <>
+                        <DialogHeader>
+                            <div className="flex items-center gap-2">
+                                <Button variant="outline" size="icon" className="h-8 w-8" onClick={handleBackToBankTotals}>
+                                    <ArrowLeft className="h-4 w-4" />
+                                </Button>
+                                <div>
+                                    <DialogTitle>{selectedBankDetails.name} - Ödeme Detayları</DialogTitle>
+                                    <DialogDescription>Bu bankadan yapılan tüm ödemeler.</DialogDescription>
+                                </div>
+                            </div>
+                        </DialogHeader>
+                        <div className="max-h-[60vh] overflow-y-auto">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Firma</TableHead>
+                                        <TableHead>Talep Eden</TableHead>
+                                        <TableHead>Açıklama</TableHead>
+                                        <TableHead className="text-right">Tutar</TableHead>
+                                        <TableHead>Ödeme Tarihi</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {selectedBankDetails.payments.map(p => (
+                                        <TableRow key={p.id}>
+                                            <TableCell>{p.companyName}</TableCell>
+                                            <TableCell>{p.requesterName}</TableCell>
+                                            <TableCell>{p.description || "—"}</TableCell>
+                                            <TableCell className="text-right">{formatTRY(p.amount)}</TableCell>
+                                            <TableCell>{new Date(p.updatedAt).toLocaleDateString()}</TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        </div>
+                        </>
+                   ) : (
+                        <>
+                        <DialogHeader>
+                            <DialogTitle>Tüm Banka Toplamları</DialogTitle>
+                            <DialogDescription>Bankalara göre tamamlanmış ödemelerin tam listesi. Detayları görmek için bir satıra tıklayın.</DialogDescription>
+                        </DialogHeader>
+                        <div className="max-h-[60vh] overflow-y-auto">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Banka</TableHead>
+                                        <TableHead className="text-right">Adet</TableHead>
+                                        <TableHead className="text-right">Tutar</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {bankTotals.map(b => (
+                                        <TableRow key={b.name} onClick={() => handleBankRowClick(b.name)} className="cursor-pointer">
+                                            <TableCell className="font-medium">{b.name}</TableCell>
+                                            <TableCell className="text-right">{b.count}</TableCell>
+                                            <TableCell className="text-right">{formatTRY(b.amount)}</TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        </div>
+                        </>
+                   )}
+                </DialogContent>
+            </Dialog>
         </Card>
         <Card>
           <CardHeader>
@@ -304,7 +407,7 @@ export default function Dashboard() {
                     <TableCell className="text-right">{formatTRY(c.amount)}</TableCell>
                   </TableRow>
                 )) : (
-                   <TableRow><TableCell colSpan={2} className="h-24 text-center">Bu filtre için veri yok.</TableCell></TableRow>
+                   <TableRow><TableCell colSpan={2} className="h-24 text-center">Ödenmiş ödeme yok.</TableCell></TableRow>
                 )}
                 </TableBody>
             </Table>
