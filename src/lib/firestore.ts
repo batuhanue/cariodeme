@@ -336,3 +336,5 @@ export async function getDashboardData() {
         kpi: { ...kpi, companies: companies.length },
     };
 }
+
+    

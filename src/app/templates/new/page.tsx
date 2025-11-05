@@ -14,6 +14,8 @@ import type { Company } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { useAuth } from "@/hooks/use-auth";
+import { Separator } from "@/components/ui/separator";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 const Schema = z.object({
   templateName: z.string().min(1, "Talimat adı zorunludur."),
@@ -22,6 +24,9 @@ const Schema = z.object({
   amount: z.coerce.number({invalid_type_error: "Tutar bir sayı olmalıdır."}).positive("Tutar pozitif olmalıdır."),
   invoiceNo: z.string().optional(),
   department: z.string().optional(),
+  reminderPeriod: z.enum(['monthly', 'weekly', 'none']).default('none'),
+  reminderDayOfMonth: z.coerce.number().optional(),
+  reminderDayOfWeek: z.coerce.number().optional(),
 });
 
 type FormValues = z.infer<typeof Schema>;
@@ -46,8 +51,11 @@ export default function NewPaymentTemplatePage() {
       invoiceNo: "",
       department: "",
       amount: '' as any,
+      reminderPeriod: 'none',
     },
   });
+
+  const reminderPeriod = form.watch('reminderPeriod');
 
   const onSubmit = async (values: FormValues) => {
     setIsLoading(true);
@@ -70,6 +78,8 @@ export default function NewPaymentTemplatePage() {
         creatorId: user.uid,
         companyName: selectedCompany.name,
         currency: "TRY" as const,
+        reminderDayOfMonth: values.reminderPeriod === 'monthly' ? values.reminderDayOfMonth : undefined,
+        reminderDayOfWeek: values.reminderPeriod === 'weekly' ? values.reminderDayOfWeek : undefined,
       };
       await createPaymentTemplate(payload);
       toast({ title: "Başarılı", description: "Ödeme talimatı oluşturuldu." });
@@ -85,7 +95,7 @@ export default function NewPaymentTemplatePage() {
     <div className="space-y-6">
       <h1 className="text-3xl font-bold">Yeni Ödeme Talimatı</h1>
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           <Card>
             <CardHeader>
                 <CardTitle>Talimat Detayları</CardTitle>
@@ -145,7 +155,91 @@ export default function NewPaymentTemplatePage() {
                 )} />
               </div>
             </CardContent>
-            <CardFooter className="flex gap-2">
+          </Card>
+          
+          <Card>
+            <CardHeader>
+                <CardTitle>Hatırlatma Ayarları</CardTitle>
+            </CardHeader>
+            <CardContent>
+                 <div className="space-y-4">
+                    <FormField
+                        control={form.control}
+                        name="reminderPeriod"
+                        render={({ field }) => (
+                            <FormItem className="space-y-3">
+                            <FormLabel>Hatırlatma Periyodu</FormLabel>
+                            <FormControl>
+                                <RadioGroup
+                                onValueChange={field.onChange}
+                                defaultValue={field.value}
+                                className="flex flex-col space-y-1"
+                                >
+                                <FormItem className="flex items-center space-x-3 space-y-0">
+                                    <FormControl><RadioGroupItem value="none" /></FormControl>
+                                    <FormLabel className="font-normal">Yok</FormLabel>
+                                </FormItem>
+                                <FormItem className="flex items-center space-x-3 space-y-0">
+                                    <FormControl><RadioGroupItem value="monthly" /></FormControl>
+                                    <FormLabel className="font-normal">Aylık</FormLabel>
+                                </FormItem>
+                                <FormItem className="flex items-center space-x-3 space-y-0">
+                                    <FormControl><RadioGroupItem value="weekly" /></FormControl>
+                                    <FormLabel className="font-normal">Haftalık</FormLabel>
+                                </FormItem>
+                                </RadioGroup>
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    {reminderPeriod === 'monthly' && (
+                        <FormField
+                            control={form.control}
+                            name="reminderDayOfMonth"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Ayın Günü</FormLabel>
+                                    <Select onValueChange={(val) => field.onChange(parseInt(val))} defaultValue={field.value?.toString()}>
+                                        <FormControl><SelectTrigger><SelectValue placeholder="Ayın bir gününü seçin" /></SelectTrigger></FormControl>
+                                        <SelectContent>
+                                            {Array.from({ length: 31 }, (_, i) => i + 1).map(day => (
+                                                <SelectItem key={day} value={day.toString()}>{day}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                    )}
+                    {reminderPeriod === 'weekly' && (
+                        <FormField
+                            control={form.control}
+                            name="reminderDayOfWeek"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Haftanın Günü</FormLabel>
+                                    <Select onValueChange={(val) => field.onChange(parseInt(val))} defaultValue={field.value?.toString()}>
+                                        <FormControl><SelectTrigger><SelectValue placeholder="Haftanın bir gününü seçin" /></SelectTrigger></FormControl>
+                                        <SelectContent>
+                                            <SelectItem value="1">Pazartesi</SelectItem>
+                                            <SelectItem value="2">Salı</SelectItem>
+                                            <SelectItem value="3">Çarşamba</SelectItem>
+                                            <SelectItem value="4">Perşembe</SelectItem>
+                                            <SelectItem value="5">Cuma</SelectItem>
+                                            <SelectItem value="6">Cumartesi</SelectItem>
+                                            <SelectItem value="0">Pazar</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                    )}
+                 </div>
+            </CardContent>
+             <CardFooter className="flex gap-2">
               <Button type="submit" disabled={isLoading}>{isLoading ? 'Kaydediliyor...' : 'Talimatı Kaydet'}</Button>
               <Button variant="ghost" asChild>
                 <Link href="/templates">İptal</Link>
@@ -157,3 +251,5 @@ export default function NewPaymentTemplatePage() {
     </div>
   );
 }
+
+    

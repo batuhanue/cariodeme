@@ -63,6 +63,9 @@ export type PaymentTemplate = {
   department?: string;
   creatorId: string;
   createdAt: Date;
+  reminderPeriod?: 'monthly' | 'weekly' | 'none';
+  reminderDayOfMonth?: number; // 1-31
+  reminderDayOfWeek?: number; // 0-6 (Sun-Sat)
 };
 
 export type UserProfile = {
