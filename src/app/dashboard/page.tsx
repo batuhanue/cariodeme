@@ -1,13 +1,13 @@
 'use client';
 import { useEffect, useState, useMemo } from "react";
-import { getDashboardData, updatePayment, listBankAccounts } from "@/lib/firestore";
+import { getDashboardData, updatePayment, listBankAccounts, listDepartments } from "@/lib/firestore";
 import { KpiCard } from "@/components/dashboard/kpi-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Users, DollarSign, Hourglass, Building, Sigma, Check, CreditCard, MoreHorizontal, Expand, ArrowLeft, Calendar as CalendarIcon, X, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { Payment, PaymentStatus, BankAccount } from "@/lib/types";
+import type { Payment, PaymentStatus, BankAccount, Department } from "@/lib/types";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
@@ -16,15 +16,18 @@ import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { DateRange } from "react-day-picker";
-import { addDays, format } from "date-fns";
+import { addDays, format, getMonth } from "date-fns";
 import { tr } from 'date-fns/locale';
 import { cn } from "@/lib/utils";
 import { useDashboardStore } from "@/stores/dashboard-store";
+import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 
 
 type DashboardData = {
     allPayments: Payment[];
     kpi: { total: number; approved: number; pending: number; paid: number; companies: number };
+    departments: Department[];
 }
 
 type StatusFilter = 'all' | 'approved' | 'paid';
@@ -39,6 +42,24 @@ type BankDetails = {
     name: string;
     payments: Payment[];
 }
+
+const monthlyChartConfig = {
+  total: {
+    label: "Toplam Ödeme",
+    color: "hsl(var(--primary))",
+  },
+} satisfies ChartConfig
+
+const departmentChartConfig = {
+  bütçe: {
+    label: "Bütçe",
+    color: "hsl(var(--secondary))",
+  },
+  harcama: {
+    label: "Harcama",
+    color: "hsl(var(--primary))",
+  },
+} satisfies ChartConfig
 
 export default function Dashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
@@ -57,12 +78,13 @@ export default function Dashboard() {
 
   const fetchDashboardData = async () => {
       try {
-        const [dashboardData, banksData] = await Promise.all([
+        const [dashboardData, banksData, departmentsData] = await Promise.all([
           getDashboardData(),
-          listBankAccounts()
+          listBankAccounts(),
+          listDepartments()
         ]);
         
-        setData(dashboardData);
+        setData({...dashboardData, departments: departmentsData});
         setBankAccounts(banksData);
 
       } catch (error) {
@@ -154,6 +176,42 @@ export default function Dashboard() {
         .sort((a, b) => b.amount - a.amount)
         .slice(0, 5);
   }, [filteredPayments]);
+
+   const monthlyPaymentData = useMemo(() => {
+    if (!data) return [];
+    const monthlyTotals = Array.from({ length: 12 }, () => 0);
+    const paymentsToConsider = data.allPayments.filter(p => p.status === 'paid' || p.status === 'approved');
+
+    paymentsToConsider.forEach(payment => {
+        const month = getMonth(new Date(payment.createdAt));
+        monthlyTotals[month] += payment.amount;
+    });
+
+    return tr.localize?.monthNames.map((monthName, index) => ({
+        month: monthName.substring(0,3),
+        total: monthlyTotals[index],
+    })) || [];
+  }, [data]);
+
+  const departmentChartData = useMemo(() => {
+    if (!data?.departments || !data?.allPayments) return [];
+
+    const departmentSpend = new Map<string, number>();
+    const paymentsToConsider = data.allPayments.filter(p => p.status === 'paid' || p.status === 'approved');
+
+    paymentsToConsider.forEach(payment => {
+        if(payment.department) {
+            const currentSpend = departmentSpend.get(payment.department) || 0;
+            departmentSpend.set(payment.department, currentSpend + payment.amount);
+        }
+    });
+
+    return data.departments.map(dept => ({
+        name: dept.name,
+        bütçe: dept.budget,
+        harcama: departmentSpend.get(dept.name) || 0,
+    }));
+  }, [data]);
   
 
   useEffect(() => {
@@ -368,7 +426,44 @@ export default function Dashboard() {
 
         <KpiCard title="Ödenmiş" value={formatTRY(kpi.paid)} icon={CreditCard} />
       </div>
-      
+
+       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Aylık Toplam Ödemeler</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ChartContainer config={monthlyChartConfig} className="h-64">
+              <LineChart data={monthlyPaymentData}>
+                <CartesianGrid vertical={false} />
+                <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
+                <YAxis width={80} tickFormatter={(value) => formatTRY(value)} />
+                <Tooltip content={<ChartTooltipContent indicator="line" />} />
+                <Line dataKey="total" type="monotone" stroke="var(--color-total)" strokeWidth={2} dot={false} />
+              </LineChart>
+            </ChartContainer>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Departman Bütçe vs. Harcama</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ChartContainer config={departmentChartConfig} className="h-64">
+              <BarChart data={departmentChartData} barGap={4}>
+                <CartesianGrid vertical={false} />
+                <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} />
+                <YAxis width={80} tickFormatter={(value) => formatTRY(value)} />
+                <Tooltip content={<ChartTooltipContent />} />
+                <Legend />
+                <Bar dataKey="bütçe" fill="var(--color-bütçe)" radius={4} />
+                <Bar dataKey="harcama" fill="var(--color-harcama)" radius={4} />
+              </BarChart>
+            </ChartContainer>
+          </CardContent>
+        </Card>
+      </div>
+
        <div className="flex justify-center gap-2">
         {(['all', 'approved', 'paid'] as StatusFilter[]).map(filter => (
           <Button 
@@ -568,6 +663,20 @@ function DashboardSkeleton() {
                 <Card>
                     <CardHeader><Skeleton className="h-6 w-1/3" /></CardHeader>
                     <CardContent className="space-y-2">
+                         <Skeleton className="h-56 w-full" />
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader><Skeleton className="h-6 w-1/3" /></CardHeader>
+                     <CardContent className="space-y-2">
+                       <Skeleton className="h-56 w-full" />
+                    </CardContent>
+                </Card>
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <Card>
+                    <CardHeader><Skeleton className="h-6 w-1/3" /></CardHeader>
+                    <CardContent className="space-y-2">
                         <Skeleton className="h-8 w-full" />
                         <Skeleton className="h-8 w-full" />
                         <Skeleton className="h-8 w-full" />
@@ -585,5 +694,3 @@ function DashboardSkeleton() {
         </div>
     );
 }
-
-    
