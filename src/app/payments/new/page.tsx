@@ -13,7 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { CalendarIcon } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
-import { format } from "date-fns";
+import { format, addDays } from "date-fns";
 import { useEffect, useState } from "react";
 import type { Company } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
@@ -89,6 +89,14 @@ export default function NewPaymentPage() {
     }
   };
 
+  const handleDueDateChange = (days: string) => {
+    const numberOfDays = parseInt(days, 10);
+    if (!isNaN(numberOfDays)) {
+      const newDueDate = addDays(new Date(), numberOfDays);
+      form.setValue('dueDate', newDueDate);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold">Yeni Ödeme Talebi</h1>
@@ -142,21 +150,26 @@ export default function NewPaymentPage() {
                   </FormItem>
                 )} />
                  <FormField control={form.control} name="dueDate" render={({ field }) => (
-                  <FormItem className="flex flex-col pt-2">
-                    <FormLabel>Vade Tarihi</FormLabel>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <FormControl>
-                          <Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
-                            {field.value ? format(field.value, "PPP") : <span>Tarih seçin</span>}
-                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                          </Button>
-                        </FormControl>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
-                      </PopoverContent>
-                    </Popover>
+                  <FormItem>
+                    <FormLabel>Vade</FormLabel>
+                    <Select onValueChange={handleDueDateChange}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Vade süresi seçin" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="30">30 Gün</SelectItem>
+                        <SelectItem value="60">60 Gün</SelectItem>
+                        <SelectItem value="90">90 Gün</SelectItem>
+                        <SelectItem value="120">120 Gün</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {field.value && (
+                      <FormDescription>
+                        Ödeme tarihi: {format(field.value, "PPP")}
+                      </FormDescription>
+                    )}
                     <FormMessage />
                   </FormItem>
                 )} />
