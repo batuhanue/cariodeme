@@ -144,6 +144,38 @@ export default function Dashboard() {
         .slice(0, 5);
   }, [filteredPayments]);
   
+  const kpi = useMemo(() => {
+    if (!data) return { total: 0, approved: 0, pending: 0, paid: 0, companies: 0 };
+    
+    let paymentsToCalc = data.allPayments;
+    if (date?.from || date?.to) {
+        paymentsToCalc = paymentsToCalc.filter(p => {
+            const paymentDate = new Date(p.createdAt); 
+            if (date.from && paymentDate < date.from) return false;
+            if (date.to && paymentDate > addDays(date.to, 1)) return false; 
+            return true;
+        });
+    }
+    
+    const calculatedKpi = paymentsToCalc.reduce((acc, p) => {
+        acc.total += p.amount;
+        if (p.status === "approved") acc.approved += p.amount;
+        if (p.status === "pending") acc.pending += p.amount;
+        if (p.status === "paid") acc.paid += p.amount;
+        return acc;
+    }, { total: 0, approved: 0, pending: 0, paid: 0 });
+
+    return { ...calculatedKpi, companies: data.kpi.companies };
+  }, [data, date]);
+
+  useEffect(() => {
+    // Reset detail view when main modal is closed
+    if (!isBankTotalsModalOpen) {
+      setSelectedBankDetails(null);
+    }
+  }, [isBankTotalsModalOpen]);
+
+  
   const handleOpenBankSelection = (paymentId: string, targetStatus: 'approved' | 'paid') => {
     setBankSelectionModalState({ open: true, paymentId, targetStatus });
   };
@@ -184,14 +216,6 @@ export default function Dashboard() {
     setSelectedBankDetails(null);
   }
 
-  useEffect(() => {
-    // Reset detail view when main modal is closed
-    if (!isBankTotalsModalOpen) {
-      setSelectedBankDetails(null);
-    }
-  }, [isBankTotalsModalOpen]);
-
-
   const convertAndFormat = (amount: number, to: Currency) => {
     const rate = rates[to];
     if (typeof rate !== 'number') {
@@ -206,31 +230,6 @@ export default function Dashboard() {
   if (loading || !data) {
     return <DashboardSkeleton />;
   }
-
-  const kpi = useMemo(() => {
-    if (!data) return { total: 0, approved: 0, pending: 0, paid: 0, companies: 0 };
-    
-    let paymentsToCalc = data.allPayments;
-    if (date?.from || date?.to) {
-        paymentsToCalc = paymentsToCalc.filter(p => {
-            const paymentDate = new Date(p.createdAt); 
-            if (date.from && paymentDate < date.from) return false;
-            if (date.to && paymentDate > addDays(date.to, 1)) return false; 
-            return true;
-        });
-    }
-    
-    const calculatedKpi = paymentsToCalc.reduce((acc, p) => {
-        acc.total += p.amount;
-        if (p.status === "approved") acc.approved += p.amount;
-        if (p.status === "pending") acc.pending += p.amount;
-        if (p.status === "paid") acc.paid += p.amount;
-        return acc;
-    }, { total: 0, approved: 0, pending: 0, paid: 0 });
-
-    return { ...calculatedKpi, companies: data.kpi.companies };
-  }, [data, date]);
-
 
   return (
     <div className="space-y-6">
@@ -571,6 +570,3 @@ function DashboardSkeleton() {
         </div>
     );
 }
-
-    
-    
