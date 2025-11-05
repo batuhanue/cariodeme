@@ -10,17 +10,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { PlusCircle, Search } from "lucide-react";
+import { PlusCircle, Search, Download } from "lucide-react";
 import type { Payment, PaymentStatus, BankAccount } from "@/lib/types";
+import { useToast } from "@/hooks/use-toast";
 
 function PaymentsPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { toast } = useToast();
   
   const [rows, setRows] = useState<Payment[]>([]);
   const [bankAccounts, setBankAccounts] = useState<BankAccount[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [exporting, setExporting] = useState(false);
 
   const cursor = searchParams.get("cursor");
   const q = searchParams.get("q") || "";
@@ -57,6 +60,53 @@ function PaymentsPageContent() {
     handleFilterChange('q', searchTerm);
   }
 
+  const handleExport = async () => {
+    setExporting(true);
+    toast({ title: "Dışa Aktarma Başlatıldı", description: "Ödeme verileri Excel dosyası olarak hazırlanıyor..." });
+
+    // Fetch all filtered payments for export
+    const { items: allItems } = await listPayments({
+        q, 
+        status: status === 'all' ? undefined : status, 
+        bank: bank === 'all' ? undefined : bank, 
+        size: 10000 // A large number to fetch all matching records
+    });
+
+    try {
+        const response = await fetch('/api/export/xlsx', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                rows: allItems,
+                title: "Ödeme Listesi"
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error(`Sunucu hatası: ${response.statusText}`);
+        }
+
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'odemeler.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+        
+        toast({ title: "Başarılı", description: "Excel dosyası indirildi." });
+
+    } catch (error: any) {
+        console.error("Dışa aktarma hatası:", error);
+        toast({ variant: "destructive", title: "Hata", description: error.message || "Excel dosyası oluşturulamadı." });
+    } finally {
+        setExporting(false);
+    }
+};
+
+
   const getStatusVariant = (status: PaymentStatus) => {
     switch (status) {
       case 'paid': return 'default';
@@ -82,12 +132,18 @@ function PaymentsPageContent() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-bold">Ödemeler</h1>
-        <Link href="/payments/new" passHref>
-          <Button>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            Yeni Ödeme
-          </Button>
-        </Link>
+        <div className="flex gap-2">
+            <Link href="/payments/new" passHref>
+            <Button>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Yeni Ödeme
+            </Button>
+            </Link>
+            <Button variant="outline" onClick={handleExport} disabled={exporting}>
+                <Download className="mr-2 h-4 w-4" />
+                {exporting ? "Aktarılıyor..." : "Excel'e Aktar"}
+            </Button>
+        </div>
       </div>
       
       <Card>
