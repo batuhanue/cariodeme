@@ -5,7 +5,7 @@ import { KpiCard } from "@/components/dashboard/kpi-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Users, DollarSign, Hourglass, Building, Sigma, Check, CreditCard, MoreHorizontal, Expand, ArrowLeft, Calendar as CalendarIcon, X } from "lucide-react";
+import { Users, DollarSign, Hourglass, Building, Sigma, Check, CreditCard, MoreHorizontal, Expand, ArrowLeft, Calendar as CalendarIcon, X, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Payment, PaymentStatus, BankAccount } from "@/lib/types";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog";
@@ -19,6 +19,7 @@ import { DateRange } from "react-day-picker";
 import { addDays, format } from "date-fns";
 import { tr } from 'date-fns/locale';
 import { cn } from "@/lib/utils";
+import { useDashboardStore } from "@/stores/dashboard-store";
 
 
 type DashboardData = {
@@ -47,7 +48,6 @@ export default function Dashboard() {
   const [rates, setRates] = useState<Rates>({ TRY: 1 });
   const [selectedCurrency, setSelectedCurrency] = useState<Currency>('TRY');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-  const [isPendingModalOpen, setPendingModalOpen] = useState(false);
   const [bankAccounts, setBankAccounts] = useState<BankAccount[]>([]);
   const [bankSelectionModalState, setBankSelectionModalState] = useState<BankSelectionModalState>({ open: false, paymentId: null, targetStatus: null });
   const [selectedBank, setSelectedBank] = useState<string>('');
@@ -55,6 +55,7 @@ export default function Dashboard() {
   const [selectedBankDetails, setSelectedBankDetails] = useState<BankDetails | null>(null);
   const [date, setDate] = useState<DateRange | undefined>(undefined);
   const { toast } = useToast();
+  const { isPendingModalOpen, setPendingModalOpen } = useDashboardStore();
 
   const fetchDashboardData = async () => {
       try {
@@ -90,7 +91,7 @@ export default function Dashboard() {
     setLoading(true);
     fetchDashboardData();
   }, []);
-  
+
   const kpi = useMemo(() => {
     if (!data) return { total: 0, approved: 0, pending: 0, paid: 0, companies: 0 };
     
@@ -114,7 +115,7 @@ export default function Dashboard() {
 
     return { ...calculatedKpi, companies: data.kpi.companies };
   }, [data, date]);
-
+  
   const pendingPayments = useMemo(() => {
     if (!data) return [];
     return data.allPayments.filter(p => p.status === 'pending');
@@ -225,6 +226,47 @@ export default function Dashboard() {
     }
     const convertedAmount = amount / rate;
     return convertedAmount.toLocaleString("tr-TR", { style: "currency", currency: to });
+  };
+
+  const handleExportBankTotals = async () => {
+    toast({ title: "Dışa Aktarma Başlatıldı", description: "Veriler Excel'e aktarılıyor..." });
+    const exportData = {
+        rows: bankTotals,
+        title: "Banka Toplamları",
+        columns: [
+            { header: 'Banka Adı', key: 'name', width: 30 },
+            { header: 'İşlem Adedi', key: 'count', width: 15 },
+            { header: 'Toplam Tutar', key: 'amount', width: 20, style: { numFmt: '#,##0.00 "TRY"' } },
+        ]
+    };
+
+    try {
+        const response = await fetch('/api/export/xlsx', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(exportData)
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.reason || `Sunucu hatası: ${response.statusText}`);
+        }
+
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'banka-toplamlari.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+        
+        toast({ title: "Başarılı", description: "Excel dosyası indirildi." });
+    } catch (error: any) {
+        console.error("Dışa aktarma hatası:", error);
+        toast({ variant: "destructive", title: "Hata", description: error.message || "Excel dosyası oluşturulamadı." });
+    }
   };
   
   const formatTRY = (n: number) => n.toLocaleString("tr-TR", { style: "currency", currency: "TRY" });
@@ -451,8 +493,16 @@ export default function Dashboard() {
                    ) : (
                         <>
                         <DialogHeader>
-                            <DialogTitle>Tüm Banka Toplamları</DialogTitle>
-                            <DialogDescription>Bankalara göre tamamlanmış ödemelerin tam listesi. Detayları görmek için bir satıra tıklayın.</DialogDescription>
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <DialogTitle>Tüm Banka Toplamları</DialogTitle>
+                                    <DialogDescription>Bankalara göre tamamlanmış ödemelerin tam listesi. Detayları görmek için bir satıra tıklayın.</DialogDescription>
+                                </div>
+                                <Button variant="outline" onClick={handleExportBankTotals}>
+                                    <Download className="mr-2 h-4 w-4" />
+                                    Excel'e Aktar
+                                </Button>
+                            </div>
                         </DialogHeader>
                         <div className="max-h-[60vh] overflow-y-auto">
                             <Table>
