@@ -29,6 +29,8 @@ import { useAuth as useAppAuth } from '@/hooks/use-auth';
 import { useFirebase } from '@/firebase';
 import { cn } from '@/lib/utils';
 import { ThemeToggle } from './theme-toggle';
+import { useTheme } from 'next-themes';
+import { useEffect, useState } from 'react';
 
 const navItems = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Gösterge Paneli' },
@@ -42,6 +44,11 @@ export function Sidebar() {
   const router = useRouter();
   const { user, userProfile } = useAppAuth();
   const { auth } = useFirebase();
+  const { resolvedTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => setMounted(true), []);
+
 
   const handleLogout = async () => {
     await firebaseSignOut(auth);
@@ -61,7 +68,13 @@ export function Sidebar() {
     <aside className="sticky top-0 h-screen w-64 border-r bg-card flex flex-col">
       <div className="p-4 border-b">
         <Link href="/dashboard" className="flex items-center gap-2">
-          <Image src="/light.png" alt="CariÖdeme Logo" width={150} height={40} />
+          {mounted && (
+            resolvedTheme === 'dark' ? (
+              <Image src="/light.png" alt="CariÖdeme Logo" width={120} height={32} />
+            ) : (
+              <Image src="/dark logo.png" alt="CariÖdeme Logo" width={120} height={32} />
+            )
+          )}
         </Link>
       </div>
       <nav className="flex-1 p-4 space-y-2">
