@@ -125,26 +125,18 @@ service cloud.firestore {
     }
 
      /**
-     * @description Secure bank account data. Only authenticated users can manage their own bank accounts.
+     * @description Secure bank account data. Any signed-in user can manage their bank accounts.
      * @path /bankAccounts/{bankAccountId}
-     * @allow (get, list, create, update, delete) Any signed-in user can manage bank accounts.
-     * @deny (get, list, create, update, delete) Unauthenticated users cannot manage bank accounts.
-     * @principle Enforces that only signed-in users can manage bank accounts, assuming bank accounts are not user-specific.
+     * @allow (read, write) Any signed-in user can manage bank accounts.
+     * @deny (read, write) Unauthenticated users cannot manage bank accounts.
+     * @principle Enforces that any signed-in user can manage bank accounts.
      */
     match /bankAccounts/{bankAccountId} {
-       function isAdminOrApprover() {
-        return isSignedIn() && (getUserRole() == 'admin' || getUserRole() == 'approver');
-      }
-
-      function getUserRole() {
-        return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
-      }
-
       function isSignedIn() {
         return request.auth != null;
       }
 
-      allow read, write: if isAdminOrApprover();
+      allow read, write: if isSignedIn();
     }
   }
 }
