@@ -84,6 +84,19 @@ service cloud.firestore {
       allow get, list: if true;
       allow create: if isAdminOrApprover();
       allow update, delete: if isAdminOrApprover();
+
+      /**
+       * @description Secure company budget history. Only signed-in users can read history. Admins/Approvers can write.
+       * @path /companies/{companyId}/history/{historyId}
+       * @allow (read) Any signed-in user can read budget history.
+       * @allow (write) Admins/Approvers can create history records.
+       * @principle Allow read access to signed-in users, restrict writes to admins/approvers.
+       */
+      match /history/{historyId} {
+          allow get, list: if isSignedIn();
+          allow create: if isAdminOrApprover();
+          allow update, delete: if false; // History should be immutable
+      }
     }
 
     /**

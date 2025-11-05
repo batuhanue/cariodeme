@@ -383,7 +383,7 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "title": "Bütçe Geçmişi",
         "type": "object",
-        "description": "Bir departmanın bütçesindeki bir değişikliği temsil eder.",
+        "description": "Bir departmanın veya firmanın bütçesindeki bir değişikliği temsil eder.",
         "properties": {
             "id": {
                 "type": "string",
@@ -452,6 +452,26 @@
             {
               "name": "companyId",
               "description": "Firmanın benzersiz tanımlayıcısı."
+            }
+          ]
+        }
+      },
+       {
+        "path": "/companies/{companyId}/history/{historyId}",
+        "definition": {
+          "entityName": "BudgetHistory",
+          "schema": {
+            "$ref": "#/backend/entities/BudgetHistory"
+          },
+          "description": "Bir firmanın bütçe değişikliklerinin geçmişini saklar.",
+          "params": [
+            {
+              "name": "companyId",
+              "description": "Firmanın benzersiz tanımlayıcısı."
+            },
+            {
+                "name": "historyId",
+                "description": "Bütçe geçmişi kaydının benzersiz tanımlayıcısı."
             }
           ]
         }

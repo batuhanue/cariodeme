@@ -2,7 +2,7 @@
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { getCompany, updateCompany, listCompanyIbans, createCompanyIban, deleteCompanyIban } from "@/lib/firestore";
+import { getCompany, updateCompany, listCompanyIbans, createCompanyIban, deleteCompanyIban, listCompanyBudgetHistory } from "@/lib/firestore";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,13 +11,13 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription }
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { useEffect, useState, use } from "react";
-import type { Company, Iban } from "@/lib/types";
+import type { Company, Iban, BudgetHistory } from "@/lib/types";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PlusCircle, Trash2 } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { PlusCircle, Trash2, History } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 
 const CompanySchema = z.object({
   code: z.string().min(1, "Firma kodu zorunludur."),
@@ -51,6 +51,9 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
   const [isLoading, setIsLoading] = useState(false);
   const [isPageLoading, setIsPageLoading] = useState(true);
   const [isIbanDialogOpen, setIbanDialogOpen] = useState(false);
+  const [isHistoryModalOpen, setHistoryModalOpen] = useState(false);
+  const [budgetHistory, setBudgetHistory] = useState<BudgetHistory[]>([]);
+  const [isHistoryLoading, setHistoryLoading] = useState(false);
 
   const companyForm = useForm<CompanyFormValues>({
     resolver: zodResolver(CompanySchema),
@@ -104,6 +107,16 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
     Promise.all([fetchCompanyData(), fetchIbans()]).finally(() => setIsPageLoading(false));
   }, [id, router, toast]);
 
+  useEffect(() => {
+    if (isHistoryModalOpen) {
+      setHistoryLoading(true);
+      listCompanyBudgetHistory(id).then(history => {
+        setBudgetHistory(history);
+        setHistoryLoading(false);
+      });
+    }
+  }, [id, isHistoryModalOpen]);
+
   const onCompanySubmit = async (values: CompanyFormValues) => {
     setIsLoading(true);
     try {
@@ -152,6 +165,8 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
     }
   }
 
+  const formatTRY = (n: number) => n.toLocaleString("tr-TR", { style: "currency", currency: "TRY" });
+
   if (isPageLoading) return <PageSkeleton />;
   if (!company) return null;
 
@@ -167,9 +182,50 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
           <Form {...companyForm}>
             <form onSubmit={companyForm.handleSubmit(onCompanySubmit)}>
               <Card>
-                <CardHeader>
-                  <CardTitle>Firma Bilgileri</CardTitle>
-                  <CardDescription>Oluşturulma tarihi {new Date(company.createdAt).toLocaleDateString()}</CardDescription>
+                <CardHeader className="flex-row items-center justify-between">
+                    <div>
+                        <CardTitle>Firma Bilgileri</CardTitle>
+                        <CardDescription>Oluşturulma tarihi {new Date(company.createdAt).toLocaleDateString()}</CardDescription>
+                    </div>
+                     <Dialog open={isHistoryModalOpen} onOpenChange={setHistoryModalOpen}>
+                        <DialogTrigger asChild>
+                            <Button variant="outline"><History className="mr-2 h-4 w-4"/>Geçmiş</Button>
+                        </DialogTrigger>
+                        <DialogContent className="max-w-2xl">
+                            <DialogHeader>
+                                <DialogTitle>{company.name} Bütçe Geçmişi</DialogTitle>
+                                <DialogDescription>
+                                    Firma için yapılmış tüm bütçe değişiklikleri.
+                                </DialogDescription>
+                            </DialogHeader>
+                            <div className="max-h-96 overflow-y-auto">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Değişiklik Tarihi</TableHead>
+                                            <TableHead>Eski Bütçe</TableHead>
+                                            <TableHead>Yeni Bütçe</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {isHistoryLoading ? (
+                                             <TableRow><TableCell colSpan={3} className="text-center p-4"><Skeleton className="h-8 w-full" /></TableCell></TableRow>
+                                        ) : budgetHistory.length > 0 ? (
+                                            budgetHistory.map(h => (
+                                                <TableRow key={h.id}>
+                                                    <TableCell>{new Date(h.changedAt).toLocaleString('tr-TR')}</TableCell>
+                                                    <TableCell>{formatTRY(h.oldBudget)}</TableCell>
+                                                    <TableCell>{formatTRY(h.newBudget)}</TableCell>
+                                                </TableRow>
+                                            ))
+                                        ) : (
+                                            <TableRow><TableCell colSpan={3} className="text-center p-8">Bu firma için bütçe geçmişi bulunamadı.</TableCell></TableRow>
+                                        )}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        </DialogContent>
+                    </Dialog>
                 </CardHeader>
                 <CardContent>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

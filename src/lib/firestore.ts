@@ -175,10 +175,38 @@ export async function getCompany(id: string): Promise<Company | null> {
 
 export async function updateCompany(id: string, data: Partial<Omit<Company, 'id'>>) {
   const docRef = doc(db, 'companies', id);
-  updateDocumentNonBlocking(docRef, {
-    ...data,
-    updatedAt: Timestamp.now(),
-  });
+  const currentUser = auth.currentUser;
+
+  if (!currentUser) {
+    throw new Error("Kullanıcı girişi yapılmamış.");
+  }
+  
+  const batch = writeBatch(db);
+  
+  // Get the current document to compare budget
+  const currentDocSnap = await getDoc(docRef);
+  if (!currentDocSnap.exists()) {
+    throw new Error("Firma bulunamadı.");
+  }
+  const oldBudget = currentDocSnap.data().budget ?? 0;
+
+  const updateData = { ...data, updatedAt: Timestamp.now() };
+  batch.update(docRef, updateData);
+  
+  // If budget was changed, create a history record
+  const newBudget = data.budget ?? 0;
+  if (data.budget !== undefined && newBudget !== oldBudget) {
+    const historyRef = doc(collection(db, 'companies', id, 'history'));
+    const historyData: Omit<BudgetHistory, 'id'> = {
+      changedAt: Timestamp.now(),
+      oldBudget: oldBudget,
+      newBudget: newBudget,
+      changedBy: currentUser.uid,
+    };
+    batch.set(historyRef, historyData);
+  }
+  
+  await batch.commit();
 }
 
 export async function listCompanies(opts: { size?: number; cursor?: string | null; q?: string }) {
@@ -458,6 +486,13 @@ export async function deleteDepartment(id: string) {
 
 export async function listBudgetHistory(departmentId: string): Promise<BudgetHistory[]> {
     const historyRef = collection(db, 'departments', departmentId, 'history');
+    const q = query(historyRef, orderBy('changedAt', 'desc'));
+    const snap = await getDocs(q.withConverter(budgetHistoryConverter));
+    return snap.docs.map(doc => doc.data());
+}
+
+export async function listCompanyBudgetHistory(companyId: string): Promise<BudgetHistory[]> {
+    const historyRef = collection(db, 'companies', companyId, 'history');
     const q = query(historyRef, orderBy('changedAt', 'desc'));
     const snap = await getDocs(q.withConverter(budgetHistoryConverter));
     return snap.docs.map(doc => doc.data());
