@@ -2,16 +2,15 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { listPayments, listBankAccounts } from "@/lib/firestore";
+import { listPayments, listBankAccounts, listCompanies } from "@/lib/firestore";
 import { Pager } from "@/components/pagination";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { PlusCircle, Search, Download } from "lucide-react";
-import type { Payment, PaymentStatus, BankAccount } from "@/lib/types";
+import { PlusCircle, Download } from "lucide-react";
+import type { Payment, PaymentStatus, BankAccount, Company } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 
 function PaymentsPageContent() {
@@ -21,29 +20,39 @@ function PaymentsPageContent() {
   
   const [rows, setRows] = useState<Payment[]>([]);
   const [bankAccounts, setBankAccounts] = useState<BankAccount[]>([]);
+  const [companies, setCompanies] = useState<Company[]>([]);
+  const [requesters, setRequesters] = useState<string[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
 
   const cursor = searchParams.get("cursor");
-  const q = searchParams.get("q") || "";
   const status = (searchParams.get("status") as PaymentStatus) || "all";
   const bank = searchParams.get("bank") || "all";
-  const [searchTerm, setSearchTerm] = useState(q);
+  const companyId = searchParams.get("companyId") || "all";
+  const requesterName = searchParams.get("requesterName") || "all";
 
   useEffect(() => {
     setLoading(true);
     (async () => {
-      const [{ items, nextCursor }, bankData] = await Promise.all([
-         listPayments({ cursor, q, status: status === 'all' ? undefined : status, bank: bank === 'all' ? undefined : bank, size: 20 }),
-         listBankAccounts()
+      const [{ items, nextCursor }, bankData, companyData] = await Promise.all([
+         listPayments({ cursor, status: status === 'all' ? undefined : status, bank: bank === 'all' ? undefined : bank, companyId: companyId === 'all' ? undefined : companyId, requesterName: requesterName === 'all' ? undefined : requesterName, size: 20 }),
+         listBankAccounts(),
+         listCompanies({ size: 1000 })
       ]);
       setRows(items);
       setBankAccounts(bankData);
+      setCompanies(companyData.items);
+      
+      // Extract unique requesters from all payments for the filter dropdown
+      const allPaymentsForRequesters = await listPayments({size: 10000});
+      const uniqueRequesters = [...new Set(allPaymentsForRequesters.items.map(p => p.requesterName))];
+      setRequesters(uniqueRequesters);
+
       setNext(nextCursor);
       setLoading(false);
     })();
-  }, [cursor, q, status, bank]);
+  }, [cursor, status, bank, companyId, requesterName]);
   
   const handleFilterChange = (key: string, value: string) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -52,23 +61,19 @@ function PaymentsPageContent() {
     } else {
       params.delete(key);
     }
-    params.delete('cursor'); // Filtre değiştiğinde sayfalamayı sıfırla
+    params.delete('cursor'); // Reset pagination on filter change
     router.push(`?${params.toString()}`);
   };
-
-  const handleSearch = () => {
-    handleFilterChange('q', searchTerm);
-  }
 
   const handleExport = async () => {
     setExporting(true);
     toast({ title: "Dışa Aktarma Başlatıldı", description: "Ödeme verileri Excel dosyası olarak hazırlanıyor..." });
 
-    // Fetch all filtered payments for export
     const { items: allItems } = await listPayments({
-        q, 
         status: status === 'all' ? undefined : status, 
         bank: bank === 'all' ? undefined : bank, 
+        companyId: companyId === 'all' ? undefined : companyId,
+        requesterName: requesterName === 'all' ? undefined : requesterName,
         size: 10000 // A large number to fetch all matching records
     });
 
@@ -106,7 +111,6 @@ function PaymentsPageContent() {
     }
 };
 
-
   const getStatusVariant = (status: PaymentStatus) => {
     switch (status) {
       case 'paid': return 'default';
@@ -126,7 +130,6 @@ function PaymentsPageContent() {
       default: return status;
     }
   }
-
 
   return (
     <div className="space-y-6">
@@ -149,16 +152,28 @@ function PaymentsPageContent() {
       <Card>
         <CardHeader>
           <div className="flex flex-col md:flex-row items-center gap-2">
-            <div className="relative flex-1 w-full md:w-auto">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input 
-                placeholder="Firma, açıklama ile ara..." 
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-                className="pl-8 w-full md:w-80"
-              />
-            </div>
+            <Select value={requesterName} onValueChange={(value) => handleFilterChange('requesterName', value)}>
+              <SelectTrigger className="w-full md:w-48">
+                <SelectValue placeholder="Tüm Talep Edenler" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Tüm Talep Edenler</SelectItem>
+                {requesters.map(r => (
+                  <SelectItem key={r} value={r}>{r}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+             <Select value={companyId} onValueChange={(value) => handleFilterChange('companyId', value)}>
+              <SelectTrigger className="w-full md:w-48">
+                <SelectValue placeholder="Tüm Firmalar" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Tüm Firmalar</SelectItem>
+                 {companies.map(c => (
+                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
             <Select value={status} onValueChange={(value) => handleFilterChange('status', value)}>
               <SelectTrigger className="w-full md:w-40">
                 <SelectValue placeholder="Tüm Durumlar" />

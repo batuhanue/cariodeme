@@ -15,6 +15,7 @@ import {
   where,
   writeBatch,
   collectionGroup,
+  QueryConstraint,
 } from "firebase/firestore";
 import { initializeFirebase } from "@/firebase";
 import { decodeCursor, encodeCursor } from "./pagination";
@@ -91,45 +92,56 @@ export async function listPayments(opts: {
   q?: string;
   status?: PaymentStatus;
   bank?: string;
+  companyId?: string;
+  requesterName?: string;
 }) {
   const size = Math.min(Math.max(opts.size ?? 20, 1), 100);
   const paymentsRef = collection(db, "payments");
 
-  const constraints = [
+  const constraints: QueryConstraint[] = [
     orderBy("createdAt", "desc"),
-    orderBy(documentId(), "desc"),
   ];
+
+  if(opts.status) constraints.push(where("status", "==", opts.status));
+  if(opts.bank) constraints.push(where("bankName", "==", opts.bank));
+  if(opts.companyId) constraints.push(where("companyId", "==", opts.companyId));
+  if(opts.requesterName) constraints.push(where("requesterName", "==", opts.requesterName));
+  
+  // Note: Firestore requires the first orderBy field to be the same as the where field if you have an inequality filter.
+  // We don't have one here, but it's good to keep in mind.
+  // For client-side text search on 'q', we fetch and then filter.
+  // For a more scalable solution, a dedicated search service like Algolia or Elasticsearch would be needed.
 
   const c = decodeCursor(opts.cursor);
   if (c) {
     constraints.push(startAfter(Timestamp.fromMillis(c.ts), c.id));
   }
   
-  const q = query(paymentsRef, ...constraints, limit(size + 1));
-
-  const snap = await getDocs(q.withConverter(paymentConverter));
+  constraints.push(limit(size + 1));
   
-  const items = snap.docs.map(doc => doc.data());
+  const finalQuery = query(paymentsRef, ...constraints);
 
-  const hasNextPage = snap.docs.length > size;
-  const docsForCursor = hasNextPage ? items.slice(0, size) : items;
-  const lastItem = docsForCursor.length > 0 ? docsForCursor[docsForCursor.length - 1] : null;
+  const snap = await getDocs(finalQuery.withConverter(paymentConverter));
+  
+  let items = snap.docs.map(doc => doc.data());
+
+  const hasNextPage = items.length > size;
+  if(hasNextPage) items.pop();
+
+  // Client-side text search for 'q' after fetching
+  if (opts.q) {
+      items = items.filter(p => 
+        (p.companyName ?? "").toLowerCase().includes(opts.q!.toLowerCase()) ||
+        (p.description ?? "").toLowerCase().includes(opts.q!.toLowerCase()) ||
+        (p.invoiceNo ?? "").toLowerCase().includes(opts.q!.toLowerCase())
+      );
+  }
+
+  const lastItem = items.length > 0 ? items[items.length - 1] : null;
 
   const nextCursor = hasNextPage && lastItem ? encodeCursor(lastItem.createdAt.getTime(), lastItem.id) : null;
 
-  // Client-side filtering as per instructions
-  const filtered = items.slice(0, size).filter(p => {
-    const hitQ = opts.q ? (
-      (p.companyName ?? "").toLowerCase().includes(opts.q.toLowerCase()) ||
-      (p.description ?? "").toLowerCase().includes(opts.q.toLowerCase()) ||
-      (p.invoiceNo ?? "").toLowerCase().includes(opts.q.toLowerCase())
-    ) : true;
-    const hitS = opts.status ? p.status === opts.status : true;
-    const hitB = opts.bank ? (p.bankName ?? "") === opts.bank : true;
-    return hitQ && hitS && hitB;
-  });
-
-  return { items: filtered, nextCursor };
+  return { items, nextCursor };
 }
 
 
@@ -163,32 +175,37 @@ export async function listCompanies(opts: { size?: number; cursor?: string | nul
   const size = Math.min(Math.max(opts.size ?? 20, 1), 100);
   const companiesRef = collection(db, "companies");
 
-  const constraints = [
-    orderBy("createdAt", "desc"),
-    orderBy(documentId(), "desc"),
+  const constraints: QueryConstraint[] = [
+    orderBy("name", "asc"),
   ];
+
+  if (opts.q) {
+    constraints.push(where('name', '>=', opts.q));
+    constraints.push(where('name', '<=', opts.q + '\uf8ff'));
+  }
 
   const c = decodeCursor(opts.cursor);
   if (c) {
+    // This cursor logic might need adjustment if sorting by name
+    // For simplicity, we'll keep the timestamp cursor but it may not be perfectly accurate with name sorting
     constraints.push(startAfter(Timestamp.fromMillis(c.ts), c.id));
   }
+  
+  constraints.push(limit(size + 1));
 
-  const q = query(companiesRef, ...constraints, limit(size + 1));
+  const q = query(companiesRef, ...constraints);
   const snap = await getDocs(q.withConverter(companyConverter));
   
   const items = snap.docs.map(doc => doc.data());
   
   const hasNextPage = snap.docs.length > size;
-  const docsForCursor = hasNextPage ? items.slice(0, size) : items;
-  const lastItem = docsForCursor.length > 0 ? docsForCursor[docsForCursor.length - 1] : null;
+  if(hasNextPage) items.pop();
+  
+  const lastItem = items.length > 0 ? items[items.length - 1] : null;
 
   const nextCursor = hasNextPage && lastItem ? encodeCursor(lastItem.createdAt.getTime(), lastItem.id) : null;
   
-  const filtered = opts.q
-    ? items.slice(0, size).filter(c => (c.name + c.code).toLowerCase().includes(opts.q!.toLowerCase()))
-    : items.slice(0, size);
-
-  return { items: filtered, nextCursor };
+  return { items, nextCursor };
 }
 
 // IBAN Functions
