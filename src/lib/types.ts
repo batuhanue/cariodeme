@@ -11,6 +11,7 @@ export type Company = {
   email?: string;
   dueDay?: number;
   address?: string;
+  budget?: number;
   createdAt: Date;
   updatedAt: Date;
 };

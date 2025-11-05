@@ -4,14 +4,14 @@ import { Bell, Send, AlertTriangle, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Separator } from '@/components/ui/separator';
-import { listPayments, listPaymentTemplates, createPaymentFromTemplate, listDepartments } from '@/lib/firestore';
-import type { Payment, PaymentTemplate, Department } from '@/lib/types';
+import { listPayments, listPaymentTemplates, createPaymentFromTemplate, listDepartments, listCompanies } from '@/lib/firestore';
+import type { Payment, PaymentTemplate, Department, Company } from '@/lib/types';
 import { differenceInDays, isFuture } from 'date-fns';
 import { useDashboardStore } from '@/stores/dashboard-store';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
 
-type NotificationType = 'due' | 'reminder' | 'budget';
+type NotificationType = 'due' | 'reminder' | 'budget' | 'company-budget';
 
 type Notification = {
     id: string;
@@ -43,11 +43,13 @@ export function Notifications() {
                 const [
                     { items: allPayments },
                     allTemplates,
-                    allDepartments
+                    allDepartments,
+                    { items: allCompanies }
                 ] = await Promise.all([
                     listPayments({ size: 1000 }),
                     listPaymentTemplates(),
-                    listDepartments()
+                    listDepartments(),
+                    listCompanies({ size: 1000 })
                 ]);
 
                 const today = new Date();
@@ -55,6 +57,7 @@ export function Notifications() {
                 const todayDayOfWeek = today.getDay(); // 0 (Sun) - 6 (Sat)
                 
                 const pendingPayments = allPayments.filter(p => p.status === 'pending');
+                const approvedAndPaidPayments = allPayments.filter(p => p.status === 'paid' || p.status === 'approved');
 
                 // 1. Due Date Notifications
                 const upcomingDueNotifications: Notification[] = pendingPayments
@@ -96,13 +99,11 @@ export function Notifications() {
                         actionIcon: Send,
                     }));
                 
-                // 3. Budget Exceeded Notifications
+                // 3. Department Budget Exceeded Notifications
                 const budgetNotifications: Notification[] = [];
                 const departmentSpendMap = new Map<string, number>();
 
-                allPayments
-                    .filter(p => p.status === 'paid' || p.status === 'approved')
-                    .forEach(p => {
+                approvedAndPaidPayments.forEach(p => {
                         if (p.department) {
                             const currentSpend = departmentSpendMap.get(p.department) || 0;
                             departmentSpendMap.set(p.department, currentSpend + p.amount);
@@ -120,8 +121,31 @@ export function Notifications() {
                         });
                     }
                 });
+
+                // 4. Company Budget Exceeded Notifications
+                const companyBudgetNotifications: Notification[] = [];
+                const companySpendMap = new Map<string, number>();
+
+                approvedAndPaidPayments.forEach(p => {
+                    const currentSpend = companySpendMap.get(p.companyId) || 0;
+                    companySpendMap.set(p.companyId, currentSpend + p.amount);
+                });
+
+                allCompanies.forEach(company => {
+                    if (company.budget && company.budget > 0) {
+                        const totalSpend = companySpendMap.get(company.id) || 0;
+                        if (totalSpend > company.budget) {
+                            companyBudgetNotifications.push({
+                                id: `company-budget-${company.id}`,
+                                type: 'company-budget',
+                                message: `${company.name} firması için ayrılan ${company.budget.toLocaleString('tr-TR')} TRY bütçe, ${(totalSpend - company.budget).toLocaleString('tr-TR')} TRY aşıldı.`,
+                                actionIcon: AlertTriangle,
+                            });
+                        }
+                    }
+                });
                 
-                const combinedNotifications = [...upcomingDueNotifications, ...templateReminders, ...budgetNotifications]
+                const combinedNotifications = [...upcomingDueNotifications, ...templateReminders, ...budgetNotifications, ...companyBudgetNotifications]
                     .sort((a, b) => (a.daysUntilDue ?? 99) - (b.daysUntilDue ?? 99));
 
                 setAllNotifications(combinedNotifications);
@@ -167,6 +191,18 @@ export function Notifications() {
 
     const unreadNotifications = allNotifications.filter(n => !dismissedIds.has(n.id));
 
+    const getIconColor = (type: NotificationType) => {
+        switch(type) {
+            case 'budget':
+            case 'company-budget':
+                return 'text-amber-500';
+            case 'due':
+                return 'text-red-500';
+            default:
+                return 'text-muted-foreground';
+        }
+    }
+
     return (
         <Popover>
             <PopoverTrigger asChild>
@@ -205,7 +241,7 @@ export function Notifications() {
                                             <span className="sr-only">Okundu olarak işaretle</span>
                                         </Button>
                                         <div className="flex items-start gap-3">
-                                            {notification.actionIcon && <notification.actionIcon className={`h-4 w-4 mt-1 flex-shrink-0 ${notification.type === 'budget' ? 'text-amber-500' : 'text-muted-foreground'}`} />}
+                                            {notification.actionIcon && <notification.actionIcon className={`h-4 w-4 mt-1 flex-shrink-0 ${getIconColor(notification.type)}`} />}
                                             <div className="flex-1 pr-6">
                                                 <p className="text-sm">{notification.message}</p>
                                                 <div className="flex justify-between items-center mt-2">

@@ -47,6 +47,10 @@
           "type": "string",
           "description": "Firmanın adresi."
         },
+        "budget": {
+          "type": "number",
+          "description": "Firmaya ayrılan bütçe."
+        },
         "createdAt": {
           "type": "string",
           "description": "Firmanın ne zaman oluşturulduğunu gösteren zaman damgası.",

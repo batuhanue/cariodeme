@@ -24,6 +24,7 @@ const Schema = z.object({
   email: z.string().email("Geçersiz e-posta adresi.").optional().or(z.literal('')),
   dueDay: z.coerce.number().min(1).max(31).optional().nullable(),
   address: z.string().optional(),
+  budget: z.coerce.number().min(0, "Bütçe 0 veya daha büyük olmalıdır.").optional().nullable(),
   // Optional IBAN fields
   bankName: z.string().optional(),
   iban: z.string().optional(),
@@ -60,6 +61,7 @@ export default function NewCompanyPage() {
       email: "",
       dueDay: null,
       address: "",
+      budget: null,
       bankName: "",
       iban: "",
       accountNumber: "",
@@ -80,6 +82,7 @@ export default function NewCompanyPage() {
         email: values.email,
         dueDay: values.dueDay || undefined,
         address: values.address,
+        budget: values.budget || undefined,
       };
       
       const companyId = await createCompany(companyPayload);
@@ -169,6 +172,13 @@ export default function NewCompanyPage() {
                   <FormItem>
                     <FormLabel>Vade Günü</FormLabel>
                     <FormControl><Input type="number" min="1" max="31" placeholder="örn. 15" {...field} value={field.value ?? ''} onChange={field.onChange} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+                 <FormField control={form.control} name="budget" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Bütçe (TRY)</FormLabel>
+                    <FormControl><Input type="number" placeholder="50000" {...field} value={field.value ?? ''} onChange={field.onChange} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
