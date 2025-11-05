@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Users, DollarSign, Hourglass, Building } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 type DashboardData = {
     kpi: { total: number; approved: number; pending: number; companies: number };
@@ -13,20 +14,57 @@ type DashboardData = {
     topCompanies: { name: string; amount: number }[];
 }
 
+type Currency = 'TRY' | 'USD' | 'EUR' | 'GBP';
+type Rates = { [key in Currency]?: number };
+
 export default function Dashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [rates, setRates] = useState<Rates>({ TRY: 1 });
+  const [selectedCurrency, setSelectedCurrency] = useState<Currency>('TRY');
 
   useEffect(() => {
-    (async () => {
+    async function fetchData() {
       setLoading(true);
-      const dashboardData = await getDashboardData();
-      setData(dashboardData);
-      setLoading(false);
-    })()
+      try {
+        const [dashboardData, ratesResponse] = await Promise.all([
+          getDashboardData(),
+          fetch('https://api.frankfurter.app/latest?from=TRY&to=USD,EUR,GBP')
+        ]);
+        
+        setData(dashboardData);
+
+        if (ratesResponse.ok) {
+          const ratesData = await ratesResponse.json();
+          setRates({
+            TRY: 1,
+            USD: ratesData.rates.USD,
+            EUR: ratesData.rates.EUR,
+            GBP: ratesData.rates.GBP,
+          });
+        } else {
+           console.error("Döviz kurları alınamadı.");
+        }
+
+      } catch (error) {
+        console.error("Veri alınırken hata oluştu:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchData();
   }, []);
 
-  const fmt = (n: number) => n.toLocaleString("tr-TR", { style: "currency", currency: "TRY" });
+  const convertAndFormat = (amount: number, to: Currency) => {
+    const rate = rates[to];
+    if (typeof rate !== 'number') {
+      return '...';
+    }
+    const convertedAmount = amount * rate;
+    return convertedAmount.toLocaleString("tr-TR", { style: "currency", currency: to });
+  };
+  
+  const formatTRY = (n: number) => n.toLocaleString("tr-TR", { style: "currency", currency: "TRY" });
 
   if (loading || !data) {
     return <DashboardSkeleton />;
@@ -38,10 +76,22 @@ export default function Dashboard() {
     <div className="space-y-6">
       <h1 className="text-3xl font-bold">Gösterge Paneli</h1>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <KpiCard title="Toplam Tutar" value={fmt(kpi.total)} icon={DollarSign} />
-        <KpiCard title="Onaylanmış" value={fmt(kpi.approved)} icon={DollarSign} />
-        <KpiCard title="Beklemede" value={fmt(kpi.pending)} icon={Hourglass} />
+        <KpiCard title="Toplam Tutar" value={convertAndFormat(kpi.total, selectedCurrency)} icon={DollarSign} />
+        <KpiCard title="Onaylanmış" value={convertAndFormat(kpi.approved, selectedCurrency)} icon={DollarSign} />
+        <KpiCard title="Beklemede" value={convertAndFormat(kpi.pending, selectedCurrency)} icon={Hourglass} />
         <KpiCard title="Firmalar" value={String(kpi.companies)} icon={Building} />
+      </div>
+      
+      <div className="flex justify-center gap-2">
+        {(['TRY', 'USD', 'EUR', 'GBP'] as Currency[]).map(currency => (
+          <Button 
+            key={currency} 
+            variant={selectedCurrency === currency ? 'secondary' : 'outline'}
+            onClick={() => setSelectedCurrency(currency)}
+          >
+            {currency}
+          </Button>
+        ))}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -63,7 +113,7 @@ export default function Dashboard() {
                   <TableRow key={b.name}>
                     <TableCell className="font-medium">{b.name}</TableCell>
                     <TableCell className="text-right">{b.count}</TableCell>
-                    <TableCell className="text-right">{fmt(b.amount)}</TableCell>
+                    <TableCell className="text-right">{formatTRY(b.amount)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -86,7 +136,7 @@ export default function Dashboard() {
                 {topCompanies.map(c => (
                   <TableRow key={c.name}>
                     <TableCell className="font-medium">{c.name}</TableCell>
-                    <TableCell className="text-right">{fmt(c.amount)}</TableCell>
+                    <TableCell className="text-right">{formatTRY(c.amount)}</TableCell>
                   </TableRow>
                 ))}
                 </TableBody>
