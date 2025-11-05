@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { getDashboardData } from "@/lib/firestore";
 import { KpiCard } from "@/components/dashboard/kpi-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,21 +7,23 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Users, DollarSign, Hourglass, Building, Sigma, Check, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import type { Payment, PaymentStatus } from "@/lib/types";
 
 type DashboardData = {
+    allPayments: Payment[];
     kpi: { total: number; approved: number; pending: number; paid: number; companies: number };
-    bankTotals: { name: string; amount: number; count: number }[];
-    topCompanies: { name: string; amount: number }[];
 }
 
 type Currency = 'TRY' | 'USD' | 'EUR' | 'GBP';
 type Rates = { [key in Currency]?: number };
+type StatusFilter = 'all' | 'approved' | 'paid';
 
 export default function Dashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [rates, setRates] = useState<Rates>({ TRY: 1 });
   const [selectedCurrency, setSelectedCurrency] = useState<Currency>('TRY');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
 
   useEffect(() => {
     async function fetchData() {
@@ -55,6 +57,37 @@ export default function Dashboard() {
     fetchData();
   }, []);
 
+  const filteredPayments = useMemo(() => {
+    if (!data) return [];
+    if (statusFilter === 'all') return data.allPayments;
+    return data.allPayments.filter(p => p.status === statusFilter);
+  }, [data, statusFilter]);
+
+  const bankTotals = useMemo(() => {
+    const bankTotalsMap = new Map<string, { amount: number; count: number }>();
+    filteredPayments.forEach(p => {
+        if (!p.bankName) return;
+        const entry = bankTotalsMap.get(p.bankName) || { amount: 0, count: 0 };
+        entry.amount += p.amount;
+        entry.count++;
+        bankTotalsMap.set(p.bankName, entry);
+    });
+    return Array.from(bankTotalsMap.entries()).map(([name, data]) => ({ name, ...data }));
+  }, [filteredPayments]);
+
+  const topCompanies = useMemo(() => {
+    const topCompaniesMap = new Map<string, number>();
+    filteredPayments.forEach(p => {
+        const total = topCompaniesMap.get(p.companyName) || 0;
+        topCompaniesMap.set(p.companyName, total + p.amount);
+    });
+    return Array.from(topCompaniesMap.entries())
+        .map(([name, amount]) => ({ name, amount }))
+        .sort((a, b) => b.amount - a.amount)
+        .slice(0, 5);
+  }, [filteredPayments]);
+
+
   const convertAndFormat = (amount: number, to: Currency) => {
     const rate = rates[to];
     if (typeof rate !== 'number') {
@@ -70,7 +103,7 @@ export default function Dashboard() {
     return <DashboardSkeleton />;
   }
 
-  const { kpi, bankTotals, topCompanies } = data;
+  const { kpi } = data;
 
   return (
     <div className="space-y-6">
@@ -94,6 +127,19 @@ export default function Dashboard() {
         ))}
       </div>
 
+       <div className="flex justify-center gap-2">
+        {(['all', 'approved', 'paid'] as StatusFilter[]).map(filter => (
+          <Button 
+            key={filter} 
+            variant={statusFilter === filter ? 'secondary' : 'outline'}
+            onClick={() => setStatusFilter(filter)}
+            className="capitalize"
+          >
+            {filter === 'all' ? 'Tümü' : (filter === 'approved' ? 'Onaylanmış' : 'Ödenmiş')}
+          </Button>
+        ))}
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
           <CardHeader>
@@ -109,13 +155,15 @@ export default function Dashboard() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {bankTotals.map(b => (
+                {bankTotals.length > 0 ? bankTotals.map(b => (
                   <TableRow key={b.name}>
                     <TableCell className="font-medium">{b.name}</TableCell>
                     <TableCell className="text-right">{b.count}</TableCell>
                     <TableCell className="text-right">{formatTRY(b.amount)}</TableCell>
                   </TableRow>
-                ))}
+                )) : (
+                  <TableRow><TableCell colSpan={3} className="h-24 text-center">Bu filtre için veri yok.</TableCell></TableRow>
+                )}
               </TableBody>
             </Table>
           </CardContent>
@@ -133,12 +181,14 @@ export default function Dashboard() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {topCompanies.map(c => (
+                {topCompanies.length > 0 ? topCompanies.map(c => (
                   <TableRow key={c.name}>
                     <TableCell className="font-medium">{c.name}</TableCell>
                     <TableCell className="text-right">{formatTRY(c.amount)}</TableCell>
                   </TableRow>
-                ))}
+                )) : (
+                   <TableRow><TableCell colSpan={2} className="h-24 text-center">Bu filtre için veri yok.</TableCell></TableRow>
+                )}
                 </TableBody>
             </Table>
           </CardContent>

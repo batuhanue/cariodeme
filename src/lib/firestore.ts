@@ -247,10 +247,10 @@ export async function getDashboardData() {
         getDocs(companiesQuery.withConverter(companyConverter))
     ]);
 
-    const payments = paymentsSnap.docs.map(d => d.data());
+    const allPayments = paymentsSnap.docs.map(d => d.data());
     const companies = companiesSnap.docs.map(d => d.data());
 
-    const kpi = payments.reduce((acc, p) => {
+    const kpi = allPayments.reduce((acc, p) => {
         acc.total += p.amount;
         if (p.status === "approved") acc.approved += p.amount;
         if (p.status === "pending") acc.pending += p.amount;
@@ -258,31 +258,9 @@ export async function getDashboardData() {
         return acc;
     }, { total: 0, approved: 0, pending: 0, paid: 0 });
 
-    const companyCount = new Set(payments.map(p => p.companyId)).size;
-
-    const bankTotalsMap = new Map<string, { amount: number; count: number }>();
-    payments.forEach(p => {
-        if (!p.bankName) return;
-        const entry = bankTotalsMap.get(p.bankName) || { amount: 0, count: 0 };
-        entry.amount += p.amount;
-        entry.count++;
-        bankTotalsMap.set(p.bankName, entry);
-    });
-    const bankTotals = Array.from(bankTotalsMap.entries()).map(([name, data]) => ({ name, ...data }));
-
-    const topCompaniesMap = new Map<string, number>();
-    payments.forEach(p => {
-        const total = topCompaniesMap.get(p.companyName) || 0;
-        topCompaniesMap.set(p.companyName, total + p.amount);
-    });
-    const topCompanies = Array.from(topCompaniesMap.entries())
-        .map(([name, amount]) => ({ name, amount }))
-        .sort((a, b) => b.amount - a.amount)
-        .slice(0, 5);
 
     return {
+        allPayments,
         kpi: { ...kpi, companies: companies.length },
-        bankTotals,
-        topCompanies
     };
 }
