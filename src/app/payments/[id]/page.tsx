@@ -2,7 +2,7 @@
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { getPayment, updatePayment, listCompanies, listBankAccounts } from "@/lib/firestore";
+import { getPayment, updatePayment, listCompanies, listBankAccounts, listDepartments } from "@/lib/firestore";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +15,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { useEffect, useState, use } from "react";
-import type { Company, Payment, PaymentStatus, BankAccount } from "@/lib/types";
+import type { Company, Payment, PaymentStatus, BankAccount, Department } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -41,6 +41,7 @@ export default function PaymentDetailPage({ params }: { params: { id: string } }
   const [payment, setPayment] = useState<Payment | null>(null);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [bankAccounts, setBankAccounts] = useState<BankAccount[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isPageLoading, setIsPageLoading] = useState(true);
 
@@ -60,16 +61,18 @@ export default function PaymentDetailPage({ params }: { params: { id: string } }
   useEffect(() => {
     async function fetchData() {
       setIsPageLoading(true);
-      const [paymentData, companiesData, bankAccountsData] = await Promise.all([
+      const [paymentData, companiesData, bankAccountsData, departmentsData] = await Promise.all([
         getPayment(id),
         listCompanies({ size: 1000 }),
         listBankAccounts(),
+        listDepartments(),
       ]);
       
       if (paymentData) {
         setPayment(paymentData);
         setCompanies(companiesData.items);
         setBankAccounts(bankAccountsData);
+        setDepartments(departmentsData);
         form.reset({
             ...paymentData,
             dueDate: new Date(paymentData.dueDate),
@@ -164,7 +167,16 @@ export default function PaymentDetailPage({ params }: { params: { id: string } }
                 <FormField control={form.control} name="department" render={({ field }) => (
                   <FormItem>
                     <FormLabel>Departman</FormLabel>
-                    <FormControl><Input {...field} /></FormControl>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                            <SelectTrigger>
+                                <SelectValue placeholder="Bir departman seçin" />
+                            </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                            {departments.map(d => <SelectItem key={d.id} value={d.name}>{d.name}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )} />

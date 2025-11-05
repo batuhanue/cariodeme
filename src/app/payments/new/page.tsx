@@ -2,7 +2,7 @@
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { createPayment, listCompanies } from "@/lib/firestore";
+import { createPayment, listCompanies, listDepartments } from "@/lib/firestore";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,14 +15,14 @@ import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { format, addDays } from "date-fns";
 import { useEffect, useState } from "react";
-import type { Company } from "@/lib/types";
+import type { Company, Department } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { useAuth } from "@/hooks/use-auth";
 
 const Schema = z.object({
   requesterName: z.string().min(1, "Talep eden adı zorunludur."),
-  department: z.string().optional(),
+  department: z.string().min(1, "Lütfen bir departman seçin."),
   companyId: z.string().min(1, "Lütfen bir firma seçin."),
   description: z.string().optional(),
   amount: z.coerce.number({invalid_type_error: "Tutar bir sayı olmalıdır."}).positive("Tutar pozitif olmalıdır."),
@@ -37,10 +37,12 @@ export default function NewPaymentPage() {
   const { toast } = useToast();
   const { user, userProfile } = useAuth();
   const [companies, setCompanies] = useState<Company[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     listCompanies({ size: 1000 }).then(({ items }) => setCompanies(items));
+    listDepartments().then(setDepartments);
   }, []);
 
   const form = useForm<FormValues>({
@@ -115,7 +117,16 @@ export default function NewPaymentPage() {
                 <FormField control={form.control} name="department" render={({ field }) => (
                   <FormItem>
                     <FormLabel>Departman</FormLabel>
-                    <FormControl><Input placeholder="Satış, Pazarlama, vb." {...field} /></FormControl>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                            <SelectTrigger>
+                                <SelectValue placeholder="Bir departman seçin" />
+                            </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                            {departments.map(d => <SelectItem key={d.id} value={d.name}>{d.name}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )} />

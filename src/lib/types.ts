@@ -83,3 +83,10 @@ export type BankAccount = {
     branch?: string;
     createdAt: Date;
 }
+
+export type Department = {
+    id: string;
+    name: string;
+    budget: number;
+    createdAt: Date;
+}

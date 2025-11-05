@@ -1,26 +1,26 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Bell, Send } from 'lucide-react';
+import { Bell, Send, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Separator } from '@/components/ui/separator';
-import { listPayments, listPaymentTemplates, createPaymentFromTemplate } from '@/lib/firestore';
-import type { Payment, PaymentTemplate } from '@/lib/types';
+import { listPayments, listPaymentTemplates, createPaymentFromTemplate, listDepartments } from '@/lib/firestore';
+import type { Payment, PaymentTemplate, Department } from '@/lib/types';
 import { differenceInDays, isFuture } from 'date-fns';
 import { useDashboardStore } from '@/stores/dashboard-store';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
 
-type NotificationType = 'due' | 'reminder';
+type NotificationType = 'due' | 'reminder' | 'budget';
 
 type Notification = {
     id: string;
     type: NotificationType;
     message: string;
     daysUntilDue?: number;
-    action: () => void;
-    actionLabel: string;
-    actionIcon: React.ElementType;
+    action?: () => void;
+    actionLabel?: string;
+    actionIcon?: React.ElementType;
 };
 
 export function Notifications() {
@@ -40,16 +40,20 @@ export function Notifications() {
             setLoading(true);
             try {
                 const [
-                    { items: pendingPayments },
+                    { items: allPayments },
                     allTemplates,
+                    allDepartments
                 ] = await Promise.all([
-                    listPayments({ status: 'pending', size: 1000 }),
+                    listPayments({ size: 1000 }),
                     listPaymentTemplates(),
+                    listDepartments()
                 ]);
 
                 const today = new Date();
                 const todayDayOfMonth = today.getDate();
                 const todayDayOfWeek = today.getDay(); // 0 (Sun) - 6 (Sat)
+                
+                const pendingPayments = allPayments.filter(p => p.status === 'pending');
 
                 // 1. Due Date Notifications
                 const upcomingDueNotifications: Notification[] = pendingPayments
@@ -91,7 +95,32 @@ export function Notifications() {
                         actionIcon: Send,
                     }));
                 
-                const combinedNotifications = [...upcomingDueNotifications, ...templateReminders]
+                // 3. Budget Exceeded Notifications
+                const budgetNotifications: Notification[] = [];
+                const departmentSpendMap = new Map<string, number>();
+
+                allPayments
+                    .filter(p => p.status === 'paid' || p.status === 'approved')
+                    .forEach(p => {
+                        if (p.department) {
+                            const currentSpend = departmentSpendMap.get(p.department) || 0;
+                            departmentSpendMap.set(p.department, currentSpend + p.amount);
+                        }
+                    });
+                
+                allDepartments.forEach(dept => {
+                    const totalSpend = departmentSpendMap.get(dept.name) || 0;
+                    if (dept.budget > 0 && totalSpend > dept.budget) {
+                        budgetNotifications.push({
+                            id: `budget-${dept.id}`,
+                            type: 'budget',
+                            message: `${dept.name} departmanı, ${dept.budget.toLocaleString('tr-TR')} TRY olan bütçesini ${ (totalSpend - dept.budget).toLocaleString('tr-TR') } TRY aştı.`,
+                            actionIcon: AlertTriangle,
+                        });
+                    }
+                });
+                
+                const combinedNotifications = [...upcomingDueNotifications, ...templateReminders, ...budgetNotifications]
                     .sort((a, b) => (a.daysUntilDue ?? 99) - (b.daysUntilDue ?? 99));
 
                 setNotifications(combinedNotifications);
@@ -155,23 +184,30 @@ export function Notifications() {
                         {notifications.map((notification, index) => (
                             <div key={notification.id + '-' + notification.type}>
                                 <div className="p-4 hover:bg-muted/50">
-                                    <p className="text-sm">{notification.message}</p>
-                                    <div className="flex justify-between items-center mt-2">
-                                        {notification.type === 'due' && (
-                                            <p className="text-xs text-red-600 dark:text-red-500">
-                                                {notification.daysUntilDue! > 0 ? `Vadeye ${notification.daysUntilDue} gün kaldı` : 'Vade günü bugün'}
-                                            </p>
-                                        )}
-                                        <Button 
-                                            size="sm" 
-                                            variant="secondary" 
-                                            onClick={notification.action}
-                                            disabled={sending === notification.id}
-                                            className="ml-auto"
-                                        >
-                                            <notification.actionIcon className="mr-2 h-4 w-4" />
-                                            {notification.actionLabel}
-                                        </Button>
+                                     <div className="flex items-start gap-3">
+                                        {notification.actionIcon && <notification.actionIcon className={`h-4 w-4 mt-1 flex-shrink-0 ${notification.type === 'budget' ? 'text-amber-500' : 'text-muted-foreground'}`} />}
+                                        <div className="flex-1">
+                                            <p className="text-sm">{notification.message}</p>
+                                            <div className="flex justify-between items-center mt-2">
+                                                {notification.type === 'due' && (
+                                                    <p className="text-xs text-red-600 dark:text-red-500">
+                                                        {notification.daysUntilDue! > 0 ? `Vadeye ${notification.daysUntilDue} gün kaldı` : 'Vade günü bugün'}
+                                                    </p>
+                                                )}
+                                                {notification.action && notification.actionLabel && notification.actionIcon && (
+                                                    <Button 
+                                                        size="sm" 
+                                                        variant="secondary" 
+                                                        onClick={notification.action}
+                                                        disabled={sending === notification.id}
+                                                        className="ml-auto"
+                                                    >
+                                                        {notification.actionIcon && <notification.actionIcon className="mr-2 h-4 w-4" />}
+                                                        {notification.actionLabel}
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                                 {index < notifications.length - 1 && <Separator />}
@@ -185,5 +221,3 @@ export function Notifications() {
         </Popover>
     );
 }
-
-    

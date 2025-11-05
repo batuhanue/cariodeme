@@ -343,6 +343,37 @@
         "iban",
         "createdAt"
       ]
+    },
+     "Department": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Departman",
+      "type": "object",
+      "description": "Bütçesi olan bir departmanı temsil eder.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Departman varlığı için benzersiz tanımlayıcı."
+        },
+        "name": {
+          "type": "string",
+          "description": "Departmanın adı."
+        },
+        "budget": {
+          "type": "number",
+          "description": "Departmanın bütçesi."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Departmanın ne zaman oluşturulduğunu gösteren zaman damgası.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "budget",
+        "createdAt"
+      ]
     }
   },
   "auth": {
@@ -452,10 +483,24 @@
             }
           ]
         }
+      },
+       {
+        "path": "/departments/{departmentId}",
+        "definition": {
+          "entityName": "Department",
+          "schema": {
+            "$ref": "#/backend/entities/Department"
+          },
+          "description": "Bütçe bilgilerini içeren departman verilerini saklar.",
+          "params": [
+            {
+              "name": "departmentId",
+              "description": "Departmanın benzersiz tanımlayıcısı."
+            }
+          ]
+        }
       }
     ],
-    "reasoning": "Firestore veri yapısı, 'CariÖdeme' uygulamasının firmaları, IBAN'ları, ödemeleri ve kullanıcıları yönetme gereksinimlerini desteklemek üzere tasarlanmıştır ve Yetkilendirme Bağımsızlığı, Niyetin Açıklığı ve DBAC (Veritabanı Tabanlı Erişim Kontrolü) ilkelerine bağlıdır. \n\n*Yetkilendirme Bağımsızlığı:*\n\n*   `payments` koleksiyonu, denormalize edilmiş `companyName` ve `requesterName` içerir. Bu, güvenlik kuralı değerlendirmesi sırasında `companies` veya `users` koleksiyonlarına `get()` çağrıları yapma ihtiyacını ortadan kaldırır, atomik işlemleri sağlar ve hiyerarşik yetkilendirme bağımlılıklarını önler.\n\n*Yapısal Ayrım:*\n\n*   Veriler, her biri homojen bir güvenlik duruşuna sahip `companies`, `payments` ve `users` için ayrı koleksiyonlara ayrılmıştır. Bu, her koleksiyonun farklı bir erişim gereksinimleri kümesine sahip olması nedeniyle güvenlik kurallarını basitleştirir.\n\n*Erişim Modellemesi:*\n\n*   Kullanıcı verileri `/users/{uid}` altında saklanır ve kullanıcıya özgü veriler için yola dayalı sahiplik sağlar.\n\n*QAP'ler (Kurallar Filtre Değildir):*\n\n*   Verilerin farklı güvenlik gereksinimlerine sahip koleksiyonlara ayrılması, güvenli liste işlemlerini (QAP'ler) kolaylaştırır. Kurallar, yetkisiz verileri ifşa etmeden kullanıcı rollerine göre firmaların ve ödemelerin listelenmesine izin verecek şekilde yazılabilir.\n\n*Değişmezler:*\n\n*   Veri bütünlüğünü korumak ve kronolojik sıralamayı sağlamak için her belgeye zaman damgaları (`createdAt`, `updatedAt`) eklenmiştir. `payments` koleksiyonundaki `companyId` alanı, ödemelerin her zaman geçerli bir firmayla ilişkilendirilmesini sağlar."
+    "reasoning": "Firestore veri yapısı, 'CariÖdeme' uygulamasının firmaları, IBAN'ları, ödemeleri ve kullanıcıları yönetme gereksinimlerini desteklemek üzere tasarlanmıştır ve Yetkilendirme Bağımsızlığı, Niyetin Açıklığı ve DBAC (Veritabanı Tabanlı Erişim Kontrolü) ilkelerine bağlıdır. \n\n*Yetkilendirme Bağımsızlığı:*\n\n*   `payments` koleksiyonu, denormalize edilmiş `companyName` ve `requesterName` içerir. Bu, güvenlik kuralı değerlendirmesi sırasında `companies` veya `users` koleksiyonlarına `get()` çağrıları yapma ihtiyacını ortadan kaldırır, atomik işlemleri sağlar ve hiyerarşik yetkilendirme bağımlılıklarını önler.\n\n*Yapısal Ayrım:*\n\n*   Veriler, her biri homojen bir güvenlik duruşuna sahip `companies`, `payments`, `users` ve `departments` için ayrı koleksiyonlara ayrılmıştır. Bu, her koleksiyonun farklı bir erişim gereksinimleri kümesine sahip olması nedeniyle güvenlik kurallarını basitleştirir.\n\n*Erişim Modellemesi:*\n\n*   Kullanıcı verileri `/users/{uid}` altında saklanır ve kullanıcıya özgü veriler için yola dayalı sahiplik sağlar.\n\n*QAP'ler (Kurallar Filtre Değildir):*\n\n*   Verilerin farklı güvenlik gereksinimlerine sahip koleksiyonlara ayrılması, güvenli liste işlemlerini (QAP'ler) kolaylaştırır. Kurallar, yetkisiz verileri ifşa etmeden kullanıcı rollerine göre firmaların ve ödemelerin listelenmesine izin verecek şekilde yazılabilir.\n\n*Değişmezler:*\n\n*   Veri bütünlüğünü korumak ve kronolojik sıralamayı sağlamak için her belgeye zaman damgaları (`createdAt`, `updatedAt`) eklenmiştir. `payments` koleksiyonundaki `companyId` alanı, ödemelerin her zaman geçerli bir firmayla ilişkilendirilmesini sağlar."
   }
 }
-
-    

@@ -12,6 +12,7 @@
  * - /companies/{companyId}/ibans/{ibanId}: Stores IBAN data; accessible to admins and approvers.
  * - /payments/{paymentId}: Stores payment request data; accessible to all users.
  * - /paymentTemplates/{templateId}: Stores payment templates; accessible to the creator.
+ * - /departments/{departmentId}: Stores department data; accessible to admins.
  *
  * Key Security Decisions:
  * - User listing is not allowed to protect privacy.
@@ -164,6 +165,29 @@ service cloud.firestore {
      */
     match /bankAccounts/{bankAccountId} {
       function isSignedIn() {
+        return request.auth != null;
+      }
+      
+      function isAdmin() {
+          return isSignedIn() && getUserRole() == 'admin';
+      }
+      
+      function getUserRole() {
+        return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+      }
+
+      allow read, write: if isAdmin();
+    }
+
+     /**
+     * @description Secure department data. Only admins can manage departments.
+     * @path /departments/{departmentId}
+     * @allow (read, write) Admins can manage departments.
+     * @deny (read, write) Non-admins cannot manage departments.
+     * @principle Enforces admin-only access for department management.
+     */
+    match /departments/{departmentId} {
+       function isSignedIn() {
         return request.auth != null;
       }
       

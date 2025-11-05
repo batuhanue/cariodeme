@@ -20,7 +20,7 @@ import {
 } from "firebase/firestore";
 import { initializeFirebase, errorEmitter, FirestorePermissionError } from "@/firebase";
 import { decodeCursor, encodeCursor } from "./pagination";
-import type { Payment, Company, Iban, PaymentStatus, BankAccount, PaymentTemplate, UserProfile, Role } from "./types";
+import type { Payment, Company, Iban, PaymentStatus, BankAccount, PaymentTemplate, UserProfile, Role, Department } from "./types";
 import { setDocumentNonBlocking, addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
 import { getAuth, createUserWithEmailAndPassword } from "firebase/auth";
 
@@ -62,6 +62,7 @@ const paymentConverter = createConverter<Payment>();
 const bankAccountConverter = createConverter<BankAccount>();
 const paymentTemplateConverter = createConverter<PaymentTemplate>();
 const userProfileConverter = createConverter<UserProfile>();
+const departmentConverter = createConverter<Department>();
 
 
 // Payment Functions
@@ -99,6 +100,7 @@ export async function listPayments(opts: {
   bank?: string;
   companyId?: string;
   requesterName?: string;
+  department?: string;
 }) {
   const size = Math.min(Math.max(opts.size ?? 20, 1), 100);
   const paymentsRef = collection(db, "payments");
@@ -111,6 +113,7 @@ export async function listPayments(opts: {
   if(opts.bank) constraints.push(where("bankName", "==", opts.bank));
   if(opts.companyId) constraints.push(where("companyId", "==", opts.companyId));
   if(opts.requesterName) constraints.push(where("requesterName", "==", opts.requesterName));
+  if(opts.department) constraints.push(where("department", "==", opts.department));
   
   // Note: Firestore requires the first orderBy field to be the same as the where field if you have an inequality filter.
   // We don't have one here, but it's good to keep in mind.
@@ -350,6 +353,7 @@ export async function createUser(data: { displayName: string, email: string, pas
 
     // Prepare data for Firestore
     const userProfileData = {
+        uid: user.uid,
         displayName: data.displayName,
         email: data.email,
         role: data.role
@@ -358,7 +362,6 @@ export async function createUser(data: { displayName: string, email: string, pas
     // Create the user profile in Firestore and handle potential permission errors
     const userDocRef = doc(db, 'users', user.uid);
     
-    // Use a non-blocking set with contextual error handling
     setDoc(userDocRef, userProfileData)
         .catch((serverError) => {
             const permissionError = new FirestorePermissionError({
@@ -368,8 +371,6 @@ export async function createUser(data: { displayName: string, email: string, pas
             });
             errorEmitter.emit('permission-error', permissionError);
             
-            // Re-throw the original error to allow the caller's catch block to run
-            // This is useful for resetting loading states in the UI
             throw serverError;
         });
 
@@ -392,4 +393,28 @@ export async function deleteUser(uid: string) {
     // This is a client-side simulation for the prototype.
     const userDocRef = doc(db, 'users', uid);
     await deleteDoc(userDocRef);
+}
+
+
+// Department Functions
+export async function createDepartment(data: Omit<Department, 'id' | 'createdAt'>) {
+    const ref = collection(db, 'departments');
+    const promise = addDocumentNonBlocking(ref, {
+        ...data,
+        createdAt: Timestamp.now()
+    });
+    const doc = await promise;
+    return doc.id;
+}
+
+export async function listDepartments(): Promise<Department[]> {
+    const departmentsRef = collection(db, 'departments');
+    const q = query(departmentsRef, orderBy('name', 'asc'));
+    const snap = await getDocs(q.withConverter(departmentConverter));
+    return snap.docs.map(doc => doc.data());
+}
+
+export async function deleteDepartment(id: string) {
+    const docRef = doc(db, 'departments', id);
+    deleteDocumentNonBlocking(docRef);
 }

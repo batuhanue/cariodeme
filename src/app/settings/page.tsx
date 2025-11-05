@@ -13,8 +13,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Trash2 } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { listBankAccounts, createBankAccount, deleteBankAccount, createUser, listUsers, deleteUser as deleteUserFromDb } from "@/lib/firestore";
-import type { BankAccount, UserProfile, Role } from "@/lib/types";
+import { listBankAccounts, createBankAccount, deleteBankAccount, createUser, listUsers, deleteUser as deleteUserFromDb, createDepartment, listDepartments, deleteDepartment } from "@/lib/firestore";
+import type { BankAccount, UserProfile, Role, Department } from "@/lib/types";
 import {
   Accordion,
   AccordionContent,
@@ -42,6 +42,12 @@ const UserSchema = z.object({
 });
 type UserFormValues = z.infer<typeof UserSchema>;
 
+const DepartmentSchema = z.object({
+  name: z.string().min(1, "Departman adı zorunludur."),
+  budget: z.coerce.number().min(0, "Bütçe 0'dan büyük olmalıdır."),
+});
+type DepartmentFormValues = z.infer<typeof DepartmentSchema>;
+
 
 export default function SettingsPage() {
   const [currencyMode, setCurrencyMode] = useState<'fixed' | 'live'>('live');
@@ -50,8 +56,10 @@ export default function SettingsPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isBankLoading, setBankLoading] = useState(false);
   const [isUserLoading, setUserLoading] = useState(false);
+  const [isDepartmentLoading, setDepartmentLoading] = useState(false);
   const [bankAccounts, setBankAccounts] = useState<BankAccount[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
   const { toast } = useToast();
 
   const bankForm = useForm<BankAccountFormValues>({
@@ -64,9 +72,15 @@ export default function SettingsPage() {
     defaultValues: { displayName: "", email: "", password: "", role: "user" },
   });
 
+  const departmentForm = useForm<DepartmentFormValues>({
+    resolver: zodResolver(DepartmentSchema),
+    defaultValues: { name: "", budget: 0 },
+  });
+
   useEffect(() => {
     fetchBankAccounts();
     fetchUsers();
+    fetchDepartments();
     if (currencyMode === 'live') {
       fetchLiveRates();
     }
@@ -92,6 +106,17 @@ export default function SettingsPage() {
        toast({ variant: "destructive", title: "Hata", description: "Kullanıcılar listelenemedi." });
     }
     setUserLoading(false);
+  }
+  
+  const fetchDepartments = async () => {
+    setDepartmentLoading(true);
+    try {
+        const departmentList = await listDepartments();
+        setDepartments(departmentList);
+    } catch (error) {
+       toast({ variant: "destructive", title: "Hata", description: "Departmanlar listelenemedi." });
+    }
+    setDepartmentLoading(false);
   }
 
   const fetchLiveRates = async () => {
@@ -158,6 +183,19 @@ export default function SettingsPage() {
     setUserLoading(false);
   }
 
+  const onDepartmentSubmit = async (values: DepartmentFormValues) => {
+    setDepartmentLoading(true);
+    try {
+        await createDepartment(values);
+        toast({ title: "Başarılı", description: "Departman oluşturuldu." });
+        departmentForm.reset();
+        await fetchDepartments();
+    } catch (error) {
+        toast({ variant: "destructive", title: "Hata", description: "Departman oluşturulamadı." });
+    }
+    setDepartmentLoading(false);
+  }
+
   const handleDeleteBankAccount = async (id: string) => {
     if (confirm("Bu banka hesabını silmek istediğinizden emin misiniz?")) {
         setBankLoading(true);
@@ -186,7 +224,22 @@ export default function SettingsPage() {
     }
   };
 
+  const handleDeleteDepartment = async (id: string) => {
+    if (confirm("Bu departmanı silmek istediğinizden emin misiniz?")) {
+        setDepartmentLoading(true);
+        try {
+            await deleteDepartment(id);
+            toast({ title: "Başarılı", description: "Departman silindi." });
+            await fetchDepartments();
+        } catch (error) {
+            toast({ variant: "destructive", title: "Hata", description: "Departman silinemedi." });
+        }
+        setDepartmentLoading(false);
+    }
+  }
+
   const getRoleName = (role: Role) => ({ admin: 'Yönetici', user: 'Kullanıcı', approver: 'Onaycı' }[role]);
+  const formatTRY = (n: number) => n.toLocaleString("tr-TR", { style: "currency", currency: "TRY" });
 
   return (
     <div className="space-y-6">
@@ -295,7 +348,6 @@ export default function SettingsPage() {
             <AccordionContent>
                 <div className="space-y-6 pt-4">
                     <p className="text-muted-foreground">Yeni kullanıcılar ekleyin ve mevcut kullanıcıların rollerini yönetin.</p>
-                    {/* Yeni Kullanıcı Formu */}
                     <Card>
                         <CardHeader>
                             <CardTitle>Yeni Kullanıcı Oluştur</CardTitle>
@@ -325,7 +377,6 @@ export default function SettingsPage() {
                             </Form>
                         </CardContent>
                     </Card>
-                    {/* Kullanıcı Listesi */}
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -352,6 +403,55 @@ export default function SettingsPage() {
                                 </TableRow>
                             )) : (
                                 <TableRow><TableCell colSpan={4} className="h-24 text-center">Hiç kullanıcı bulunamadı.</TableCell></TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
+                </div>
+            </AccordionContent>
+        </AccordionItem>
+         <AccordionItem value="item-4">
+            <AccordionTrigger className="text-xl">Departman Yönetimi</AccordionTrigger>
+            <AccordionContent>
+                <div className="space-y-6 pt-4">
+                    <p className="text-muted-foreground">Departmanları ve bütçelerini yönetin.</p>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Yeni Departman Ekle</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                             <Form {...departmentForm}>
+                                <form onSubmit={departmentForm.handleSubmit(onDepartmentSubmit)} className="grid md:grid-cols-3 gap-4 items-end">
+                                    <FormField control={departmentForm.control} name="name" render={({ field }) => ( <FormItem><FormLabel>Departman Adı</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                                    <FormField control={departmentForm.control} name="budget" render={({ field }) => ( <FormItem><FormLabel>Bütçe (TRY)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                                    <Button type="submit" disabled={isDepartmentLoading}>{isDepartmentLoading ? 'Ekleniyor...' : 'Departman Ekle'}</Button>
+                                </form>
+                            </Form>
+                        </CardContent>
+                    </Card>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Departman Adı</TableHead>
+                                <TableHead>Bütçe</TableHead>
+                                <TableHead><span className="sr-only">İşlemler</span></TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                             {isDepartmentLoading ? (
+                                <TableRow><TableCell colSpan={3}><Skeleton className="h-10" /></TableCell></TableRow>
+                            ) : departments.length > 0 ? departments.map(dep => (
+                                <TableRow key={dep.id}>
+                                    <TableCell>{dep.name}</TableCell>
+                                    <TableCell>{formatTRY(dep.budget)}</TableCell>
+                                    <TableCell className="text-right">
+                                        <Button variant="ghost" size="icon" onClick={() => handleDeleteDepartment(dep.id)} disabled={isDepartmentLoading}>
+                                            <Trash2 className="h-4 w-4" />
+                                            <span className="sr-only">Sil</span>
+                                        </Button>
+                                    </TableCell>
+                                </TableRow>
+                            )) : (
+                                <TableRow><TableCell colSpan={3} className="h-24 text-center">Hiç departman bulunamadı.</TableCell></TableRow>
                             )}
                         </TableBody>
                     </Table>
