@@ -24,7 +24,7 @@ function PaymentTemplatesPageContent() {
         const templateData = await listPaymentTemplates();
         setTemplates(templateData);
       } catch (error) {
-        toast({ variant: "destructive", title: "Hata", description: "Ödeme şablonları yüklenemedi." });
+        toast({ variant: "destructive", title: "Hata", description: "Ödeme talimatları yüklenemedi." });
       } finally {
         setLoading(false);
       }
@@ -40,7 +40,7 @@ function PaymentTemplatesPageContent() {
     setSending(template.id);
     try {
       await createPaymentFromTemplate(template, user.uid, userProfile.displayName || user.email!);
-      toast({ title: "Başarılı", description: `'${template.templateName}' şablonundan ödeme talebi oluşturuldu ve onaya gönderildi.` });
+      toast({ title: "Başarılı", description: `'${template.templateName}' talimatından ödeme talebi oluşturuldu ve onaya gönderildi.` });
     } catch (error) {
       toast({ variant: "destructive", title: "Hata", description: "Ödeme talebi oluşturulamadı." });
     } finally {
@@ -51,25 +51,25 @@ function PaymentTemplatesPageContent() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">Ödeme Şablonları</h1>
+        <h1 className="text-3xl font-bold">Ödeme Talimatları</h1>
         <Link href="/templates/new" passHref>
           <Button>
             <PlusCircle className="mr-2 h-4 w-4" />
-            Yeni Şablon
+            Yeni Talimat
           </Button>
         </Link>
       </div>
       
       <Card>
         <CardHeader>
-          <CardTitle>Kayıtlı Şablonlar</CardTitle>
+          <CardTitle>Kayıtlı Talimatlar</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Şablon Adı</TableHead>
+                  <TableHead>Talimat Adı</TableHead>
                   <TableHead>Firma</TableHead>
                   <TableHead>Açıklama</TableHead>
                   <TableHead className="text-right">Tutar</TableHead>
@@ -105,7 +105,7 @@ function PaymentTemplatesPageContent() {
                 ) : (
                   <TableRow>
                     <TableCell colSpan={5} className="h-24 text-center">
-                      Henüz ödeme şablonu oluşturulmamış.
+                      Henüz ödeme talimatı oluşturulmamış.
                     </TableCell>
                   </TableRow>
                 )}

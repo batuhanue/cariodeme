@@ -49,7 +49,7 @@ import { useEffect, useState } from 'react';
 const navItems = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Gösterge Paneli' },
   { href: '/payments', icon: CreditCard, label: 'Ödemeler' },
-  { href: '/templates', icon: FileText, label: 'Ödeme Şablonları' },
+  { href: '/templates', icon: FileText, label: 'Ödeme Talimatları' },
   { href: '/companies', icon: Building, label: 'Firmalar' },
   { href: '/settings', icon: Settings, label: 'Ayarlar' },
 ];

@@ -16,7 +16,7 @@ import Link from "next/link";
 import { useAuth } from "@/hooks/use-auth";
 
 const Schema = z.object({
-  templateName: z.string().min(1, "Şablon adı zorunludur."),
+  templateName: z.string().min(1, "Talimat adı zorunludur."),
   companyId: z.string().min(1, "Lütfen bir firma seçin."),
   description: z.string().optional(),
   amount: z.coerce.number({invalid_type_error: "Tutar bir sayı olmalıdır."}).positive("Tutar pozitif olmalıdır."),
@@ -52,7 +52,7 @@ export default function NewPaymentTemplatePage() {
   const onSubmit = async (values: FormValues) => {
     setIsLoading(true);
     if (!user) {
-        toast({ variant: "destructive", title: "Hata", description: "Şablon oluşturmak için giriş yapmalısınız." });
+        toast({ variant: "destructive", title: "Hata", description: "Talimat oluşturmak için giriş yapmalısınız." });
         setIsLoading(false);
         return;
     }
@@ -72,29 +72,29 @@ export default function NewPaymentTemplatePage() {
         currency: "TRY" as const,
       };
       await createPaymentTemplate(payload);
-      toast({ title: "Başarılı", description: "Ödeme şablonu oluşturuldu." });
+      toast({ title: "Başarılı", description: "Ödeme talimatı oluşturuldu." });
       router.push(`/templates`);
     } catch (error) {
-      console.error("Şablon oluşturma hatası:", error);
-      toast({ variant: "destructive", title: "Hata", description: "Ödeme şablonu oluşturulamadı." });
+      console.error("Talimat oluşturma hatası:", error);
+      toast({ variant: "destructive", title: "Hata", description: "Ödeme talimatı oluşturulamadı." });
       setIsLoading(false);
     }
   };
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold">Yeni Ödeme Şablonu</h1>
+      <h1 className="text-3xl font-bold">Yeni Ödeme Talimatı</h1>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <Card>
             <CardHeader>
-                <CardTitle>Şablon Detayları</CardTitle>
+                <CardTitle>Talimat Detayları</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <FormField control={form.control} name="templateName" render={({ field }) => (
                   <FormItem className="md:col-span-2">
-                    <FormLabel>Şablon Adı</FormLabel>
+                    <FormLabel>Talimat Adı</FormLabel>
                     <FormControl><Input placeholder="Örn: Aylık Sunucu Faturası" {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
@@ -146,7 +146,7 @@ export default function NewPaymentTemplatePage() {
               </div>
             </CardContent>
             <CardFooter className="flex gap-2">
-              <Button type="submit" disabled={isLoading}>{isLoading ? 'Kaydediliyor...' : 'Şablonu Kaydet'}</Button>
+              <Button type="submit" disabled={isLoading}>{isLoading ? 'Kaydediliyor...' : 'Talimatı Kaydet'}</Button>
               <Button variant="ghost" asChild>
                 <Link href="/templates">İptal</Link>
               </Button>
