@@ -5,7 +5,7 @@ import { KpiCard } from "@/components/dashboard/kpi-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Users, DollarSign, Hourglass, Building } from "lucide-react";
+import { Users, DollarSign, Hourglass, Building, Sigma } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 type DashboardData = {
@@ -76,7 +76,7 @@ export default function Dashboard() {
     <div className="space-y-6">
       <h1 className="text-3xl font-bold">Gösterge Paneli</h1>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <KpiCard title="Toplam Tutar" value={convertAndFormat(kpi.total, selectedCurrency)} icon={DollarSign} />
+        <KpiCard title="Toplam Tutar" value={convertAndFormat(kpi.total, selectedCurrency)} icon={Sigma} />
         <KpiCard title="Onaylanmış" value={convertAndFormat(kpi.approved, selectedCurrency)} icon={DollarSign} />
         <KpiCard title="Beklemede" value={convertAndFormat(kpi.pending, selectedCurrency)} icon={Hourglass} />
         <KpiCard title="Firmalar" value={String(kpi.companies)} icon={Building} />
