@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Bell, Send, AlertTriangle } from 'lucide-react';
+import { Bell, Send, AlertTriangle, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Separator } from '@/components/ui/separator';
@@ -24,7 +24,8 @@ type Notification = {
 };
 
 export function Notifications() {
-    const [notifications, setNotifications] = useState<Notification[]>([]);
+    const [allNotifications, setAllNotifications] = useState<Notification[]>([]);
+    const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
     const [loading, setLoading] = useState(true);
     const [sending, setSending] = useState<string | null>(null);
     const { setPendingModalOpen } = useDashboardStore();
@@ -65,7 +66,7 @@ export function Notifications() {
                         const dueDate = new Date(payment.dueDate);
                         const daysUntilDue = differenceInDays(dueDate, today);
                         return {
-                            id: payment.id,
+                            id: `due-${payment.id}`,
                             type: 'due',
                             message: `${payment.companyName} için ${payment.amount.toLocaleString('tr-TR', { style: 'currency', currency: 'TRY' })} tutarındaki ödemenin vadesi yaklaşıyor.`,
                             daysUntilDue,
@@ -87,7 +88,7 @@ export function Notifications() {
                         return false;
                     })
                     .map(template => ({
-                        id: template.id,
+                        id: `reminder-${template.id}`,
                         type: 'reminder',
                         message: `Periyodik ödeme talimatı '${template.templateName}' için hatırlatma zamanı geldi.`,
                         action: () => handleSendForApproval(template),
@@ -123,7 +124,7 @@ export function Notifications() {
                 const combinedNotifications = [...upcomingDueNotifications, ...templateReminders, ...budgetNotifications]
                     .sort((a, b) => (a.daysUntilDue ?? 99) - (b.daysUntilDue ?? 99));
 
-                setNotifications(combinedNotifications);
+                setAllNotifications(combinedNotifications);
 
             } catch (error) {
                 console.error("Bildirimler alınırken hata:", error);
@@ -138,7 +139,7 @@ export function Notifications() {
         return () => clearInterval(interval);
     }, [user, sending]);
 
-     const handleSendForApproval = async (template: PaymentTemplate) => {
+    const handleSendForApproval = async (template: PaymentTemplate) => {
         if (!user || !userProfile) {
             toast({ variant: "destructive", title: "Hata", description: "İşlem yapmak için giriş yapmalısınız." });
             return;
@@ -147,22 +148,31 @@ export function Notifications() {
         try {
             await createPaymentFromTemplate(template, user.uid, userProfile.displayName || user.email!);
             toast({ title: "Başarılı", description: `'${template.templateName}' talimatından ödeme talebi oluşturuldu ve onaya gönderildi.` });
-            // Remove the notification after action
-            setNotifications(prev => prev.filter(n => n.id !== template.id));
+            handleDismissNotification(`reminder-${template.id}`);
         } catch (error) {
             toast({ variant: "destructive", title: "Hata", description: "Ödeme talebi oluşturulamadı." });
         } finally {
             setSending(null);
         }
     };
+    
+    const handleDismissNotification = (id: string) => {
+        setDismissedIds(prev => new Set(prev).add(id));
+    };
 
+    const handleDismissAll = () => {
+        const allIds = new Set(allNotifications.map(n => n.id));
+        setDismissedIds(allIds);
+    };
+
+    const unreadNotifications = allNotifications.filter(n => !dismissedIds.has(n.id));
 
     return (
         <Popover>
             <PopoverTrigger asChild>
                 <Button variant="ghost" size="icon" className="relative">
                     <Bell className="h-5 w-5" />
-                    {notifications.length > 0 && (
+                    {unreadNotifications.length > 0 && (
                         <span className="absolute top-1 right-1 flex h-2.5 w-2.5">
                             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
                             <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500"></span>
@@ -171,49 +181,63 @@ export function Notifications() {
                     <span className="sr-only">Bildirimleri Görüntüle</span>
                 </Button>
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-80 md:w-96">
+            <PopoverContent align="end" className="w-80 md:w-96 p-0">
                 <div className="flex justify-between items-center px-4 py-2">
                     <h3 className="text-lg font-medium">Bildirimler</h3>
-                    <span className="text-sm text-muted-foreground">{notifications.length} yeni</span>
+                    <span className="text-sm text-muted-foreground">{unreadNotifications.length} yeni</span>
                 </div>
                 <Separator />
                 {loading ? (
                     <div className="p-4 text-center text-sm text-muted-foreground">Yükleniyor...</div>
-                ) : notifications.length > 0 ? (
-                    <div className="max-h-80 overflow-y-auto">
-                        {notifications.map((notification, index) => (
-                            <div key={notification.id + '-' + notification.type}>
-                                <div className="p-4 hover:bg-muted/50">
-                                     <div className="flex items-start gap-3">
-                                        {notification.actionIcon && <notification.actionIcon className={`h-4 w-4 mt-1 flex-shrink-0 ${notification.type === 'budget' ? 'text-amber-500' : 'text-muted-foreground'}`} />}
-                                        <div className="flex-1">
-                                            <p className="text-sm">{notification.message}</p>
-                                            <div className="flex justify-between items-center mt-2">
-                                                {notification.type === 'due' && (
-                                                    <p className="text-xs text-red-600 dark:text-red-500">
-                                                        {notification.daysUntilDue! > 0 ? `Vadeye ${notification.daysUntilDue} gün kaldı` : 'Vade günü bugün'}
-                                                    </p>
-                                                )}
-                                                {notification.action && notification.actionLabel && notification.actionIcon && (
-                                                    <Button 
-                                                        size="sm" 
-                                                        variant="secondary" 
-                                                        onClick={notification.action}
-                                                        disabled={sending === notification.id}
-                                                        className="ml-auto"
-                                                    >
-                                                        {notification.actionIcon && <notification.actionIcon className="mr-2 h-4 w-4" />}
-                                                        {notification.actionLabel}
-                                                    </Button>
-                                                )}
+                ) : unreadNotifications.length > 0 ? (
+                    <>
+                        <div className="max-h-80 overflow-y-auto">
+                            {unreadNotifications.map((notification, index) => (
+                                <div key={notification.id}>
+                                    <div className="p-4 hover:bg-muted/50 relative group">
+                                        <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            className="absolute top-2 right-2 h-6 w-6 opacity-0 group-hover:opacity-100"
+                                            onClick={() => handleDismissNotification(notification.id)}
+                                        >
+                                            <X className="h-4 w-4" />
+                                            <span className="sr-only">Okundu olarak işaretle</span>
+                                        </Button>
+                                        <div className="flex items-start gap-3">
+                                            {notification.actionIcon && <notification.actionIcon className={`h-4 w-4 mt-1 flex-shrink-0 ${notification.type === 'budget' ? 'text-amber-500' : 'text-muted-foreground'}`} />}
+                                            <div className="flex-1 pr-6">
+                                                <p className="text-sm">{notification.message}</p>
+                                                <div className="flex justify-between items-center mt-2">
+                                                    {notification.type === 'due' && (
+                                                        <p className="text-xs text-red-600 dark:text-red-500">
+                                                            {notification.daysUntilDue! > 0 ? `Vadeye ${notification.daysUntilDue} gün kaldı` : 'Vade günü bugün'}
+                                                        </p>
+                                                    )}
+                                                    {notification.action && notification.actionLabel && (
+                                                        <Button 
+                                                            size="sm" 
+                                                            variant="secondary" 
+                                                            onClick={notification.action}
+                                                            disabled={sending === notification.id.replace('reminder-','')}
+                                                            className="ml-auto"
+                                                        >
+                                                            {notification.actionLabel}
+                                                        </Button>
+                                                    )}
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
+                                    {index < unreadNotifications.length - 1 && <Separator />}
                                 </div>
-                                {index < notifications.length - 1 && <Separator />}
-                            </div>
-                        ))}
-                    </div>
+                            ))}
+                        </div>
+                        <Separator />
+                        <div className="p-2">
+                            <Button variant="outline" size="sm" className="w-full" onClick={handleDismissAll}>Tümünü Okundu İşaretle</Button>
+                        </div>
+                    </>
                 ) : (
                     <div className="p-4 text-center text-sm text-muted-foreground">Yeni bildirim yok.</div>
                 )}
