@@ -27,8 +27,6 @@ type DashboardData = {
     kpi: { total: number; approved: number; pending: number; paid: number; companies: number };
 }
 
-type Currency = 'TRY' | 'USD' | 'EUR' | 'GBP';
-type Rates = { [key in Currency]?: number };
 type StatusFilter = 'all' | 'approved' | 'paid';
 
 type BankSelectionModalState = {
@@ -45,8 +43,6 @@ type BankDetails = {
 export default function Dashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [rates, setRates] = useState<Rates>({ TRY: 1 });
-  const [selectedCurrency, setSelectedCurrency] = useState<Currency>('TRY');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [bankAccounts, setBankAccounts] = useState<BankAccount[]>([]);
   const [bankSelectionModalState, setBankSelectionModalState] = useState<BankSelectionModalState>({ open: false, paymentId: null, targetStatus: null });
@@ -57,28 +53,17 @@ export default function Dashboard() {
   const { toast } = useToast();
   const { isPendingModalOpen, setPendingModalOpen } = useDashboardStore();
 
+  const formatTRY = (n: number) => n.toLocaleString("tr-TR", { style: "currency", currency: "TRY" });
+
   const fetchDashboardData = async () => {
       try {
-        const [dashboardData, ratesResponse, banksData] = await Promise.all([
+        const [dashboardData, banksData] = await Promise.all([
           getDashboardData(),
-          fetch('https://api.frankfurter.app/latest?from=TRY&to=USD,EUR,GBP').catch(() => null),
           listBankAccounts()
         ]);
         
         setData(dashboardData);
         setBankAccounts(banksData);
-
-        if (ratesResponse && ratesResponse.ok) {
-          const ratesData = await ratesResponse.json();
-          setRates({
-            TRY: 1,
-            USD: 1 / ratesData.rates.USD,
-            EUR: 1 / ratesData.rates.EUR,
-            GBP: 1 / ratesData.rates.GBP,
-          });
-        } else {
-           console.error("Döviz kurları alınamadı.");
-        }
 
       } catch (error) {
         console.error("Veri alınırken hata oluştu:", error);
@@ -219,15 +204,6 @@ export default function Dashboard() {
     setSelectedBankDetails(null);
   }
 
-  const convertAndFormat = (amount: number, to: Currency) => {
-    const rate = rates[to];
-    if (typeof rate !== 'number') {
-      return '...';
-    }
-    const convertedAmount = amount / rate;
-    return convertedAmount.toLocaleString("tr-TR", { style: "currency", currency: to });
-  };
-
   const handleExportBankTotals = async () => {
     toast({ title: "Dışa Aktarma Başlatıldı", description: "Veriler Excel'e aktarılıyor..." });
     const exportData = {
@@ -269,8 +245,6 @@ export default function Dashboard() {
     }
   };
   
-  const formatTRY = (n: number) => n.toLocaleString("tr-TR", { style: "currency", currency: "TRY" });
-
   if (loading || !data) {
     return <DashboardSkeleton />;
   }
@@ -326,13 +300,13 @@ export default function Dashboard() {
         </div>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <KpiCard title="Toplam Tutar" value={convertAndFormat(kpi.total, selectedCurrency)} icon={Sigma} />
-        <KpiCard title="Onaylanmış" value={convertAndFormat(kpi.approved, selectedCurrency)} icon={Check} />
+        <KpiCard title="Toplam Tutar" value={formatTRY(kpi.total)} icon={Sigma} />
+        <KpiCard title="Onaylanmış" value={formatTRY(kpi.approved)} icon={Check} />
         
         <Dialog open={isPendingModalOpen} onOpenChange={setPendingModalOpen}>
             <DialogTrigger asChild>
                 <div className="relative cursor-pointer">
-                    <KpiCard title="Beklemede" value={convertAndFormat(kpi.pending, selectedCurrency)} icon={Hourglass} />
+                    <KpiCard title="Beklemede" value={formatTRY(kpi.pending)} icon={Hourglass} />
                     {kpi.pending > 0 && (
                         <div className="absolute top-2 right-2 h-3 w-3 rounded-full bg-red-500" />
                     )}
@@ -392,21 +366,9 @@ export default function Dashboard() {
             </DialogContent>
         </Dialog>
 
-        <KpiCard title="Ödenmiş" value={convertAndFormat(kpi.paid, selectedCurrency)} icon={CreditCard} />
+        <KpiCard title="Ödenmiş" value={formatTRY(kpi.paid)} icon={CreditCard} />
       </div>
       
-      <div className="flex justify-center gap-2">
-        {(['TRY', 'USD', 'EUR', 'GBP'] as Currency[]).map(currency => (
-          rates[currency] && <Button 
-            key={currency} 
-            variant={selectedCurrency === currency ? 'secondary' : 'outline'}
-            onClick={() => setSelectedCurrency(currency)}
-          >
-            {currency}
-          </Button>
-        ))}
-      </div>
-
        <div className="flex justify-center gap-2">
         {(['all', 'approved', 'paid'] as StatusFilter[]).map(filter => (
           <Button 
@@ -623,3 +585,5 @@ function DashboardSkeleton() {
         </div>
     );
 }
+
+    
