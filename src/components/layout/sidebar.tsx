@@ -12,6 +12,7 @@ import {
   CreditCard,
 } from 'lucide-react';
 import { signOut as firebaseSignOut } from 'firebase/auth';
+import Image from 'next/image';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -60,8 +61,7 @@ export function Sidebar() {
     <aside className="sticky top-0 h-screen w-64 border-r bg-card flex flex-col">
       <div className="p-4 border-b">
         <Link href="/dashboard" className="flex items-center gap-2">
-          <DollarSign className="w-8 h-8 text-primary" />
-          <span className="text-xl font-bold">CariÖdeme</span>
+          <Image src="/light.png" alt="CariÖdeme Logo" width={150} height={40} />
         </Link>
       </div>
       <nav className="flex-1 p-4 space-y-2">
