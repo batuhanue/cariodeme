@@ -266,6 +266,23 @@ export async function createPaymentTemplate(template: Omit<PaymentTemplate, "id"
   return docRef.id;
 }
 
+export async function getPaymentTemplate(id: string): Promise<PaymentTemplate | null> {
+    const docRef = doc(db, "paymentTemplates", id).withConverter(paymentTemplateConverter);
+    const snap = await getDoc(docRef);
+    return snap.exists() ? snap.data() : null;
+}
+
+export async function updatePaymentTemplate(id: string, data: Partial<Omit<PaymentTemplate, 'id'>>) {
+    const docRef = doc(db, 'paymentTemplates', id);
+    // Note: We don't update 'createdAt' but we could add an 'updatedAt' field if needed.
+    await updateDoc(docRef, data);
+}
+
+export async function deletePaymentTemplate(id: string) {
+    const docRef = doc(db, 'paymentTemplates', id);
+    await deleteDoc(docRef);
+}
+
 export async function listPaymentTemplates(): Promise<PaymentTemplate[]> {
   const templatesRef = collection(db, "paymentTemplates");
   const q = query(templatesRef, orderBy("templateName", "asc"));

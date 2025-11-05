@@ -1,14 +1,20 @@
 'use client';
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { listPaymentTemplates, createPaymentFromTemplate } from "@/lib/firestore";
+import { listPaymentTemplates, createPaymentFromTemplate, deletePaymentTemplate } from "@/lib/firestore";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PlusCircle, Send } from "lucide-react";
+import { PlusCircle, Send, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import type { PaymentTemplate } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 
 function PaymentTemplatesPageContent() {
   const [templates, setTemplates] = useState<PaymentTemplate[]>([]);
@@ -17,18 +23,19 @@ function PaymentTemplatesPageContent() {
   const { toast } = useToast();
   const { user, userProfile } = useAuth();
 
-  useEffect(() => {
-    async function fetchTemplates() {
-      setLoading(true);
-      try {
-        const templateData = await listPaymentTemplates();
-        setTemplates(templateData);
-      } catch (error) {
-        toast({ variant: "destructive", title: "Hata", description: "Ödeme talimatları yüklenemedi." });
-      } finally {
-        setLoading(false);
-      }
+  const fetchTemplates = async () => {
+    setLoading(true);
+    try {
+      const templateData = await listPaymentTemplates();
+      setTemplates(templateData);
+    } catch (error) {
+      toast({ variant: "destructive", title: "Hata", description: "Ödeme talimatları yüklenemedi." });
+    } finally {
+      setLoading(false);
     }
+  }
+
+  useEffect(() => {
     fetchTemplates();
   }, [toast]);
 
@@ -47,6 +54,18 @@ function PaymentTemplatesPageContent() {
       setSending(null);
     }
   };
+
+  const handleDelete = async (templateId: string) => {
+    if (confirm("Bu talimatı silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.")) {
+        try {
+            await deletePaymentTemplate(templateId);
+            toast({ title: "Başarılı", description: "Ödeme talimatı silindi." });
+            await fetchTemplates();
+        } catch (error) {
+            toast({ variant: "destructive", title: "Hata", description: "Talimat silinemedi." });
+        }
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -91,14 +110,29 @@ function PaymentTemplatesPageContent() {
                       <TableCell>{t.description || "—"}</TableCell>
                       <TableCell className="text-right font-mono">{t.amount.toLocaleString("tr-TR", { style: "currency", currency: "TRY" })}</TableCell>
                       <TableCell className="text-right">
-                        <Button 
-                            size="sm" 
-                            onClick={() => handleSendForApproval(t)}
-                            disabled={sending === t.id}
-                        >
-                          <Send className="mr-2 h-4 w-4" />
-                          {sending === t.id ? 'Gönderiliyor...' : 'Onaya Gönder'}
-                        </Button>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon" disabled={sending === t.id}>
+                                    <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <DropdownMenuItem onClick={() => handleSendForApproval(t)}>
+                                    <Send className="mr-2 h-4 w-4" />
+                                    <span>Onaya Gönder</span>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem asChild>
+                                    <Link href={`/templates/${t.id}`}>
+                                        <Pencil className="mr-2 h-4 w-4" />
+                                        <span>Düzenle</span>
+                                    </Link>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleDelete(t.id)} className="text-destructive">
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    <span>Sil</span>
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                       </TableCell>
                     </TableRow>
                   ))
