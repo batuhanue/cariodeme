@@ -194,10 +194,11 @@ export async function updateCompany(id: string, data: Partial<Omit<Company, 'id'
   batch.update(docRef, updateData);
   
   // If budget was changed, create a history record
+  let historyData: Omit<BudgetHistory, 'id'> | null = null;
   const newBudget = data.budget ?? 0;
   if (data.budget !== undefined && newBudget !== oldBudget) {
     const historyRef = doc(collection(db, 'companies', id, 'history'));
-    const historyData: Omit<BudgetHistory, 'id'> = {
+    historyData = {
       changedAt: Timestamp.now(),
       oldBudget: oldBudget,
       newBudget: newBudget,
@@ -206,7 +207,17 @@ export async function updateCompany(id: string, data: Partial<Omit<Company, 'id'
     batch.set(historyRef, historyData);
   }
   
-  await batch.commit();
+  batch.commit().catch(serverError => {
+    // This assumes if the batch fails, it's most likely due to permissions.
+    // A more robust implementation might inspect the error code.
+    const permissionError = new FirestorePermissionError({
+        // Even if the history write is the one failing, report the primary action path.
+        path: docRef.path,
+        operation: 'update',
+        requestResourceData: updateData,
+    });
+    errorEmitter.emit('permission-error', permissionError);
+  });
 }
 
 export async function listCompanies(opts: { size?: number; cursor?: string | null; q?: string }) {
