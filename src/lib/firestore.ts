@@ -19,6 +19,8 @@ import {
 import { initializeFirebase } from "@/firebase";
 import { decodeCursor, encodeCursor } from "./pagination";
 import type { Payment, Company, Iban, PaymentStatus, BankAccount } from "./types";
+import { setDocumentNonBlocking, addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+
 
 const { firestore: db } = initializeFirebase();
 
@@ -58,12 +60,14 @@ const bankAccountConverter = createConverter<BankAccount>();
 
 // Payment Functions
 export async function createPayment(p: Omit<Payment, "id" | "createdAt" | "updatedAt">) {
-  const ref = await addDoc(collection(db, "payments"), {
+  const ref = collection(db, "payments");
+  const promise = addDocumentNonBlocking(ref, {
     ...p,
     createdAt: Timestamp.now(),
     updatedAt: Timestamp.now(),
   });
-  return ref.id;
+  const doc = await promise;
+  return doc.id;
 }
 
 export async function getPayment(id: string): Promise<Payment | null> {
@@ -74,7 +78,7 @@ export async function getPayment(id: string): Promise<Payment | null> {
 
 export async function updatePayment(id: string, data: Partial<Omit<Payment, 'id'>>) {
   const docRef = doc(db, 'payments', id);
-  return await updateDoc(docRef, {
+  updateDocumentNonBlocking(docRef, {
     ...data,
     updatedAt: Timestamp.now(),
   });
@@ -131,12 +135,14 @@ export async function listPayments(opts: {
 
 // Company Functions
 export async function createCompany(c: Omit<Company, "id" | "createdAt" | "updatedAt">) {
-  const ref = await addDoc(collection(db, "companies"), {
+  const ref = collection(db, "companies");
+  const promise = addDocumentNonBlocking(ref, {
     ...c,
     createdAt: Timestamp.now(),
     updatedAt: Timestamp.now(),
   });
-  return ref.id;
+  const doc = await promise;
+  return doc.id;
 }
 
 export async function getCompany(id: string): Promise<Company | null> {
@@ -147,7 +153,7 @@ export async function getCompany(id: string): Promise<Company | null> {
 
 export async function updateCompany(id: string, data: Partial<Omit<Company, 'id'>>) {
   const docRef = doc(db, 'companies', id);
-  return await updateDoc(docRef, {
+  updateDocumentNonBlocking(docRef, {
     ...data,
     updatedAt: Timestamp.now(),
   });
@@ -188,7 +194,7 @@ export async function listCompanies(opts: { size?: number; cursor?: string | nul
 // IBAN Functions
 export async function createCompanyIban(companyId: string, ibanData: Omit<Iban, 'id' | 'createdAt' | 'companyId'>) {
     const ibanRef = collection(db, 'companies', companyId, 'ibans');
-    return await addDoc(ibanRef, {
+    addDocumentNonBlocking(ibanRef, {
         ...ibanData,
         companyId,
         createdAt: Timestamp.now()
@@ -204,16 +210,18 @@ export async function listCompanyIbans(companyId: string): Promise<Iban[]> {
 
 export async function deleteCompanyIban(companyId: string, ibanId: string) {
     const docRef = doc(db, 'companies', companyId, 'ibans', ibanId);
-    return await deleteDoc(docRef);
+    deleteDocumentNonBlocking(docRef);
 }
 
 // Bank Account Functions
 export async function createBankAccount(data: Omit<BankAccount, 'id' | 'createdAt'>) {
-  const ref = await addDoc(collection(db, 'bankAccounts'), {
+  const ref = collection(db, 'bankAccounts');
+  const promise = addDocumentNonBlocking(ref, {
     ...data,
     createdAt: Timestamp.now()
   });
-  return ref.id;
+  const doc = await promise;
+  return doc.id;
 }
 
 export async function listBankAccounts(): Promise<BankAccount[]> {
@@ -225,7 +233,7 @@ export async function listBankAccounts(): Promise<BankAccount[]> {
 
 export async function deleteBankAccount(id: string) {
   const docRef = doc(db, 'bankAccounts', id);
-  return await deleteDoc(docRef);
+  deleteDocumentNonBlocking(docRef);
 }
 
 
@@ -244,10 +252,11 @@ export async function getDashboardData() {
 
     const kpi = payments.reduce((acc, p) => {
         acc.total += p.amount;
-        if (p.status === "approved" || p.status === "paid") acc.approved += p.amount;
+        if (p.status === "approved") acc.approved += p.amount;
         if (p.status === "pending") acc.pending += p.amount;
+        if (p.status === "paid") acc.paid += p.amount;
         return acc;
-    }, { total: 0, approved: 0, pending: 0 });
+    }, { total: 0, approved: 0, pending: 0, paid: 0 });
 
     const companyCount = new Set(payments.map(p => p.companyId)).size;
 

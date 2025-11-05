@@ -5,11 +5,11 @@ import { KpiCard } from "@/components/dashboard/kpi-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Users, DollarSign, Hourglass, Building, Sigma, Check } from "lucide-react";
+import { Users, DollarSign, Hourglass, Building, Sigma, Check, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 type DashboardData = {
-    kpi: { total: number; approved: number; pending: number; companies: number };
+    kpi: { total: number; approved: number; pending: number; paid: number; companies: number };
     bankTotals: { name: string; amount: number; count: number }[];
     topCompanies: { name: string; amount: number }[];
 }
@@ -79,7 +79,7 @@ export default function Dashboard() {
         <KpiCard title="Toplam Tutar" value={convertAndFormat(kpi.total, selectedCurrency)} icon={Sigma} />
         <KpiCard title="Onaylanmış" value={convertAndFormat(kpi.approved, selectedCurrency)} icon={Check} />
         <KpiCard title="Beklemede" value={convertAndFormat(kpi.pending, selectedCurrency)} icon={Hourglass} />
-        <KpiCard title="Firmalar" value={String(kpi.companies)} icon={Building} />
+        <KpiCard title="Ödenmiş" value={convertAndFormat(kpi.paid, selectedCurrency)} icon={CreditCard} />
       </div>
       
       <div className="flex justify-center gap-2">
