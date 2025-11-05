@@ -17,6 +17,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 import { DateRange } from "react-day-picker";
 import { addDays, format } from "date-fns";
+import { tr } from 'date-fns/locale';
 import { cn } from "@/lib/utils";
 
 
@@ -89,6 +90,30 @@ export default function Dashboard() {
     setLoading(true);
     fetchDashboardData();
   }, []);
+  
+  const kpi = useMemo(() => {
+    if (!data) return { total: 0, approved: 0, pending: 0, paid: 0, companies: 0 };
+    
+    let paymentsToCalc = data.allPayments;
+    if (date?.from || date?.to) {
+        paymentsToCalc = paymentsToCalc.filter(p => {
+            const paymentDate = new Date(p.createdAt); 
+            if (date.from && paymentDate < date.from) return false;
+            if (date.to && paymentDate > addDays(date.to, 1)) return false; 
+            return true;
+        });
+    }
+    
+    const calculatedKpi = paymentsToCalc.reduce((acc, p) => {
+        acc.total += p.amount;
+        if (p.status === "approved") acc.approved += p.amount;
+        if (p.status === "pending") acc.pending += p.amount;
+        if (p.status === "paid") acc.paid += p.amount;
+        return acc;
+    }, { total: 0, approved: 0, pending: 0, paid: 0 });
+
+    return { ...calculatedKpi, companies: data.kpi.companies };
+  }, [data, date]);
 
   const pendingPayments = useMemo(() => {
     if (!data) return [];
@@ -144,29 +169,6 @@ export default function Dashboard() {
         .slice(0, 5);
   }, [filteredPayments]);
   
-  const kpi = useMemo(() => {
-    if (!data) return { total: 0, approved: 0, pending: 0, paid: 0, companies: 0 };
-    
-    let paymentsToCalc = data.allPayments;
-    if (date?.from || date?.to) {
-        paymentsToCalc = paymentsToCalc.filter(p => {
-            const paymentDate = new Date(p.createdAt); 
-            if (date.from && paymentDate < date.from) return false;
-            if (date.to && paymentDate > addDays(date.to, 1)) return false; 
-            return true;
-        });
-    }
-    
-    const calculatedKpi = paymentsToCalc.reduce((acc, p) => {
-        acc.total += p.amount;
-        if (p.status === "approved") acc.approved += p.amount;
-        if (p.status === "pending") acc.pending += p.amount;
-        if (p.status === "paid") acc.paid += p.amount;
-        return acc;
-    }, { total: 0, approved: 0, pending: 0, paid: 0 });
-
-    return { ...calculatedKpi, companies: data.kpi.companies };
-  }, [data, date]);
 
   useEffect(() => {
     // Reset detail view when main modal is closed
@@ -250,11 +252,11 @@ export default function Dashboard() {
                 {date?.from ? (
                   date.to ? (
                     <>
-                      {format(date.from, "LLL dd, y")} -{" "}
-                      {format(date.to, "LLL dd, y")}
+                      {format(date.from, "LLL dd, y", { locale: tr })} -{" "}
+                      {format(date.to, "LLL dd, y", { locale: tr })}
                     </>
                   ) : (
-                    format(date.from, "LLL dd, y")
+                    format(date.from, "LLL dd, y", { locale: tr })
                   )
                 ) : (
                   <span>Tarih aralığı seçin</span>
@@ -269,6 +271,7 @@ export default function Dashboard() {
                 selected={date}
                 onSelect={setDate}
                 numberOfMonths={2}
+                locale={tr}
               />
             </PopoverContent>
           </Popover>
