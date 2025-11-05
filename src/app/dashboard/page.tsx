@@ -91,15 +91,16 @@ export default function Dashboard() {
 
   const filteredPayments = useMemo(() => {
     if (!data) return [];
-    if (statusFilter === 'all') return data.allPayments;
+    if (statusFilter === 'all') {
+      return data.allPayments.filter(p => p.status === 'approved' || p.status === 'paid');
+    }
     return data.allPayments.filter(p => p.status === statusFilter);
   }, [data, statusFilter]);
 
   const bankTotals = useMemo(() => {
-    if (!data) return [];
-    const paidPayments = data.allPayments.filter(p => p.status === 'paid');
+    if (!filteredPayments) return [];
     const bankTotalsMap = new Map<string, { amount: number; count: number }>();
-    paidPayments.forEach(p => {
+    filteredPayments.forEach(p => {
         if (!p.bankName) return;
         const entry = bankTotalsMap.get(p.bankName) || { amount: 0, count: 0 };
         entry.amount += p.amount;
@@ -107,13 +108,12 @@ export default function Dashboard() {
         bankTotalsMap.set(p.bankName, entry);
     });
     return Array.from(bankTotalsMap.entries()).map(([name, data]) => ({ name, ...data }));
-  }, [data]);
+  }, [filteredPayments]);
 
   const topCompanies = useMemo(() => {
-    if (!data) return [];
-    const paidPayments = data.allPayments.filter(p => p.status === 'paid');
+    if (!filteredPayments) return [];
     const topCompaniesMap = new Map<string, number>();
-    paidPayments.forEach(p => {
+    filteredPayments.forEach(p => {
         const total = topCompaniesMap.get(p.companyName) || 0;
         topCompaniesMap.set(p.companyName, total + p.amount);
     });
@@ -121,7 +121,7 @@ export default function Dashboard() {
         .map(([name, amount]) => ({ name, amount }))
         .sort((a, b) => b.amount - a.amount)
         .slice(0, 5);
-  }, [data]);
+  }, [filteredPayments]);
   
   const handleOpenBankSelection = (paymentId: string, targetStatus: 'approved' | 'paid') => {
     setBankSelectionModalState({ open: true, paymentId, targetStatus });
@@ -155,8 +155,7 @@ export default function Dashboard() {
 
   const handleBankRowClick = (bankName: string) => {
     if (!data) return;
-    const paidPayments = data.allPayments.filter(p => p.status === 'paid');
-    const bankPayments = paidPayments.filter(p => p.bankName === bankName);
+    const bankPayments = filteredPayments.filter(p => p.bankName === bankName);
     setSelectedBankDetails({ name: bankName, payments: bankPayments });
   }
 
@@ -313,7 +312,7 @@ export default function Dashboard() {
                             <TableCell className="text-right">{formatTRY(b.amount)}</TableCell>
                         </TableRow>
                         )) : (
-                        <TableRow><TableCell colSpan={3} className="h-24 text-center">Ödenmiş ödeme yok.</TableCell></TableRow>
+                        <TableRow><TableCell colSpan={3} className="h-24 text-center">Filtreye uygun ödeme yok.</TableCell></TableRow>
                         )}
                     </TableBody>
                     </Table>
@@ -407,7 +406,7 @@ export default function Dashboard() {
                     <TableCell className="text-right">{formatTRY(c.amount)}</TableCell>
                   </TableRow>
                 )) : (
-                   <TableRow><TableCell colSpan={2} className="h-24 text-center">Ödenmiş ödeme yok.</TableCell></TableRow>
+                   <TableRow><TableCell colSpan={2} className="h-24 text-center">Filtreye uygun ödeme yok.</TableCell></TableRow>
                 )}
                 </TableBody>
             </Table>
