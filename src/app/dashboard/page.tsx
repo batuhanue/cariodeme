@@ -190,7 +190,7 @@ export default function Dashboard() {
                                 <TableHead>Talep Eden</TableHead>
                                 <TableHead className="text-right">Tutar</TableHead>
                                 <TableHead>Vade Tarihi</TableHead>
-                                <TableHead><span className="sr-only">İşlemler</span></TableHead>
+                                <TableHead>İşlem Yap</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -379,3 +379,5 @@ function DashboardSkeleton() {
         </div>
     );
 }
+
+    
