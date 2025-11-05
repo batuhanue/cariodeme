@@ -112,7 +112,7 @@ export default function SettingsPage() {
     if (selectedDeptForHistory) {
       setHistoryLoading(true);
       listBudgetHistory(selectedDeptForHistory).then(history => {
-        setBudgetHistory(history.map(h => ({...h, changedAt: new Date(h.changedAt)})));
+        setBudgetHistory(history);
         setHistoryLoading(false);
       });
     } else {
@@ -484,7 +484,7 @@ export default function SettingsPage() {
                                 <TableRow><TableCell colSpan={4}><Skeleton className="h-10" /></TableCell></TableRow>
                             ) : users.length > 0 ? users.map(user => (
                                 <TableRow key={user.uid}>
-                                    <TableCell>{user.displayName}</TableCell>
+                                    <TableCell>{user.displayName || user.email}</TableCell>
                                     <TableCell>{user.email}</TableCell>
                                     <TableCell className="capitalize">{getRoleName(user.role)}</TableCell>
                                     <TableCell className="text-right">
@@ -678,3 +678,5 @@ export default function SettingsPage() {
     </div>
   );
 }
+
+    
