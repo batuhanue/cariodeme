@@ -66,15 +66,16 @@ export function Sidebar() {
   
   return (
     <aside className="sticky top-0 h-screen w-64 border-r bg-card flex flex-col">
-      <div className="p-4 border-b flex items-center justify-center">
+      <div className="p-4 border-b flex items-center justify-start">
         <Link href="/dashboard" className="flex items-center gap-2">
           {mounted && (
             resolvedTheme === 'dark' ? (
-              <Image src="/light.png" alt="CariÖdeme Logo" width={120} height={32} />
+              <Image src="/light.png" alt="Nukleus Logo" width={60} height={16} />
             ) : (
-              <Image src="/dark logo.png" alt="CariÖdeme Logo" width={120} height={32} />
+              <Image src="/dark logo.png" alt="Nukleus Logo" width={60} height={16} />
             )
           )}
+           <span className="font-bold text-lg">Nukleus</span>
         </Link>
       </div>
       <nav className="flex-1 p-4 space-y-2">
