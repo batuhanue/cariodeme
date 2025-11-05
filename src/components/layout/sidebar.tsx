@@ -81,17 +81,17 @@ export function Sidebar() {
   return (
     <SidebarContainer collapsible="icon">
         <SidebarHeader className="border-b items-center">
-            <SidebarTrigger className="size-8" />
             {mounted && (
             <Link href="/dashboard" className="flex items-center gap-2">
                 {resolvedTheme === 'dark' ? (
-                <Image src="/light.png" alt="Nukleus Logo" width={15} height={4} />
+                <Image src="/light.png" alt="Nukleus Logo" width={30} height={8} />
                 ) : (
-                <Image src="/dark logo.png" alt="Nukleus Logo" width={15} height={4} />
+                <Image src="/dark logo.png" alt="Nukleus Logo" width={30} height={8} />
                 )}
                 {sidebarState === 'expanded' && <span className="font-bold text-lg">Nukleus</span>}
             </Link>
             )}
+            <SidebarTrigger className="size-8" />
         </SidebarHeader>
         <SidebarContent>
             <SidebarMenu>
