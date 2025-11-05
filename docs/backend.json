@@ -228,6 +228,45 @@
         "email",
         "role"
       ]
+    },
+    "BankAccount": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Banka Hesabı",
+      "type": "object",
+      "description": "Ödeme yapmak için kullanılan bir banka hesabını temsil eder.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Banka hesabı varlığı için benzersiz tanımlayıcı."
+        },
+        "bankName": {
+          "type": "string",
+          "description": "Bankanın adı."
+        },
+        "iban": {
+          "type": "string",
+          "description": "Uluslararası Banka Hesap Numarası."
+        },
+        "accountNumber": {
+          "type": "string",
+          "description": "Bankanın hesap numarası."
+        },
+        "branch": {
+          "type": "string",
+          "description": "Bankanın şube bilgisi."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Banka hesabının ne zaman oluşturulduğunu gösteren zaman damgası.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "bankName",
+        "iban",
+        "createdAt"
+      ]
     }
   },
   "auth": {
@@ -302,6 +341,22 @@
             {
               "name": "paymentId",
               "description": "Ödeme talebinin benzersiz tanımlayıcısı."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/bankAccounts/{bankAccountId}",
+        "definition": {
+          "entityName": "BankAccount",
+          "schema": {
+            "$ref": "#/backend/entities/BankAccount"
+          },
+          "description": "Uygulamada ödeme yapmak için kullanılan banka hesaplarını saklar.",
+          "params": [
+            {
+              "name": "bankAccountId",
+              "description": "Banka hesabının benzersiz tanımlayıcısı."
             }
           ]
         }

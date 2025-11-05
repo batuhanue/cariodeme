@@ -2,7 +2,7 @@
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { getPayment, updatePayment, listCompanies } from "@/lib/firestore";
+import { getPayment, updatePayment, listCompanies, listBankAccounts } from "@/lib/firestore";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +15,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { useEffect, useState, use } from "react";
-import type { Company, Payment, PaymentStatus } from "@/lib/types";
+import type { Company, Payment, PaymentStatus, BankAccount } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -40,6 +40,7 @@ export default function PaymentDetailPage({ params }: { params: { id: string } }
   const { toast } = useToast();
   const [payment, setPayment] = useState<Payment | null>(null);
   const [companies, setCompanies] = useState<Company[]>([]);
+  const [bankAccounts, setBankAccounts] = useState<BankAccount[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isPageLoading, setIsPageLoading] = useState(true);
 
@@ -59,14 +60,16 @@ export default function PaymentDetailPage({ params }: { params: { id: string } }
   useEffect(() => {
     async function fetchData() {
       setIsPageLoading(true);
-      const [paymentData, companiesData] = await Promise.all([
+      const [paymentData, companiesData, bankAccountsData] = await Promise.all([
         getPayment(id),
-        listCompanies({ size: 1000 })
+        listCompanies({ size: 1000 }),
+        listBankAccounts(),
       ]);
       
       if (paymentData) {
         setPayment(paymentData);
         setCompanies(companiesData.items);
+        setBankAccounts(bankAccountsData);
         form.reset({
             ...paymentData,
             dueDate: new Date(paymentData.dueDate),
@@ -236,9 +239,9 @@ export default function PaymentDetailPage({ params }: { params: { id: string } }
                      <Select onValueChange={field.onChange} defaultValue={field.value || ""}>
                         <FormControl><SelectTrigger><SelectValue placeholder="Banka atayın" /></SelectTrigger></FormControl>
                         <SelectContent>
-                            <SelectItem value="Akbank">Akbank</SelectItem>
-                            <SelectItem value="Ziraat">Ziraat</SelectItem>
-                            <SelectItem value="Vakıfbank">Vakıfbank</SelectItem>
+                           {bankAccounts.map(account => (
+                              <SelectItem key={account.id} value={account.bankName}>{account.bankName} - {account.iban}</SelectItem>
+                           ))}
                         </SelectContent>
                       </Select>
                     <FormMessage />

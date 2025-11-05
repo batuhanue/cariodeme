@@ -18,7 +18,7 @@ import {
 } from "firebase/firestore";
 import { initializeFirebase } from "@/firebase";
 import { decodeCursor, encodeCursor } from "./pagination";
-import type { Payment, Company, Iban, PaymentStatus } from "./types";
+import type { Payment, Company, Iban, PaymentStatus, BankAccount } from "./types";
 
 const { firestore: db } = initializeFirebase();
 
@@ -54,6 +54,7 @@ const createConverter = <T>() => ({
 const companyConverter = createConverter<Company>();
 const ibanConverter = createConverter<Iban>();
 const paymentConverter = createConverter<Payment>();
+const bankAccountConverter = createConverter<BankAccount>();
 
 // Payment Functions
 export async function createPayment(p: Omit<Payment, "id" | "createdAt" | "updatedAt">) {
@@ -205,6 +206,28 @@ export async function deleteCompanyIban(companyId: string, ibanId: string) {
     const docRef = doc(db, 'companies', companyId, 'ibans', ibanId);
     return await deleteDoc(docRef);
 }
+
+// Bank Account Functions
+export async function createBankAccount(data: Omit<BankAccount, 'id' | 'createdAt'>) {
+  const ref = await addDoc(collection(db, 'bankAccounts'), {
+    ...data,
+    createdAt: Timestamp.now()
+  });
+  return ref.id;
+}
+
+export async function listBankAccounts(): Promise<BankAccount[]> {
+  const bankAccountsRef = collection(db, 'bankAccounts');
+  const q = query(bankAccountsRef, orderBy('bankName', 'asc'));
+  const snap = await getDocs(q.withConverter(bankAccountConverter));
+  return snap.docs.map(doc => doc.data());
+}
+
+export async function deleteBankAccount(id: string) {
+  const docRef = doc(db, 'bankAccounts', id);
+  return await deleteDoc(docRef);
+}
+
 
 // Dashboard Functions
 export async function getDashboardData() {

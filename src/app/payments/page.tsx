@@ -2,7 +2,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { listPayments } from "@/lib/firestore";
+import { listPayments, listBankAccounts } from "@/lib/firestore";
 import { Pager } from "@/components/pagination";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,13 +11,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { PlusCircle, Search } from "lucide-react";
-import type { Payment, PaymentStatus } from "@/lib/types";
+import type { Payment, PaymentStatus, BankAccount } from "@/lib/types";
 
 function PaymentsPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   
   const [rows, setRows] = useState<Payment[]>([]);
+  const [bankAccounts, setBankAccounts] = useState<BankAccount[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -30,8 +31,12 @@ function PaymentsPageContent() {
   useEffect(() => {
     setLoading(true);
     (async () => {
-      const { items, nextCursor } = await listPayments({ cursor, q, status: status === 'all' ? undefined : status, bank: bank === 'all' ? undefined : bank, size: 20 });
+      const [{ items, nextCursor }, bankData] = await Promise.all([
+         listPayments({ cursor, q, status: status === 'all' ? undefined : status, bank: bank === 'all' ? undefined : bank, size: 20 }),
+         listBankAccounts()
+      ]);
       setRows(items);
+      setBankAccounts(bankData);
       setNext(nextCursor);
       setLoading(false);
     })();
@@ -116,9 +121,9 @@ function PaymentsPageContent() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Tüm Bankalar</SelectItem>
-                <SelectItem value="Akbank">Akbank</SelectItem>
-                <SelectItem value="Ziraat">Ziraat</SelectItem>
-                <SelectItem value="Vakıfbank">Vakıfbank</SelectItem>
+                 {bankAccounts.map(account => (
+                    <SelectItem key={account.id} value={account.bankName}>{account.bankName}</SelectItem>
+                  ))}
               </SelectContent>
             </Select>
           </div>

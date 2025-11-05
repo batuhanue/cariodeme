@@ -52,3 +52,12 @@ export type UserProfile = {
   displayName: string | null;
   role: Role;
 };
+
+export type BankAccount = {
+    id: string;
+    bankName: string;
+    iban: string;
+    accountNumber?: string;
+    branch?: string;
+    createdAt: Date;
+}
