@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useEffect, useState } from "react";
+import { useEffect, useState, use } from "react";
 import type { Company, PaymentTemplate } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
@@ -31,7 +31,7 @@ const Schema = z.object({
 type FormValues = z.infer<typeof Schema>;
 
 export default function EditPaymentTemplatePage({ params }: { params: { id: string } }) {
-  const { id } = params;
+  const { id } = use(params);
   const router = useRouter();
   const { toast } = useToast();
   const [template, setTemplate] = useState<PaymentTemplate | null>(null);
