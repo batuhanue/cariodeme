@@ -26,6 +26,8 @@ import { getAuth, createUserWithEmailAndPassword } from "firebase/auth";
 
 
 const { firestore: db } = initializeFirebase();
+const auth = getAuth();
+
 
 const toDate = (timestamp: any): Date => {
     if (timestamp instanceof Timestamp) {
@@ -416,9 +418,38 @@ export async function listDepartments(): Promise<Department[]> {
 
 export async function updateDepartment(id: string, data: Partial<Omit<Department, 'id' | 'createdAt'>>) {
   const docRef = doc(db, 'departments', id);
-  updateDocumentNonBlocking(docRef, data);
-}
+  const currentUser = auth.currentUser;
+  
+  if (!currentUser) {
+    throw new Error("Kullanıcı girişi yapılmamış.");
+  }
+  
+  const batch = writeBatch(db);
+  
+  // Get the current budget to save in history
+  const currentDocSnap = await getDoc(docRef);
+  if (!currentDocSnap.exists()) {
+    throw new Error("Departman bulunamadı.");
+  }
+  const oldBudget = currentDocSnap.data().budget;
 
+  // Update department document
+  batch.update(docRef, data);
+  
+  // If budget was changed, create a history record
+  if (data.budget !== undefined && data.budget !== oldBudget) {
+    const historyRef = doc(collection(db, 'departments', id, 'history'));
+    const historyData: Omit<BudgetHistory, 'id'> = {
+      changedAt: Timestamp.now(),
+      oldBudget: oldBudget,
+      newBudget: data.budget,
+      changedBy: currentUser.uid,
+    };
+    batch.set(historyRef, historyData);
+  }
+  
+  await batch.commit();
+}
 
 export async function deleteDepartment(id: string) {
     const docRef = doc(db, 'departments', id);

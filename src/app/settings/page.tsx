@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Trash2, Pencil, Check, X, History } from "lucide-react";
+import { Trash2, Pencil, Check, X, History, PlusCircle } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { listBankAccounts, createBankAccount, deleteBankAccount, createUser, listUsers, deleteUser as deleteUserFromDb, createDepartment, listDepartments, deleteDepartment, updateDepartment, listBudgetHistory } from "@/lib/firestore";
 import type { BankAccount, UserProfile, Role, Department, BudgetHistory } from "@/lib/types";
@@ -22,7 +22,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 
 type Currency = 'USD' | 'EUR' | 'GBP';
 type Rates = { [key in Currency]?: number };
@@ -49,6 +49,11 @@ const DepartmentSchema = z.object({
 });
 type DepartmentFormValues = z.infer<typeof DepartmentSchema>;
 
+const BudgetUpdateSchema = z.object({
+  increaseAmount: z.coerce.number().positive("Artış miktarı pozitif olmalıdır."),
+});
+type BudgetUpdateFormValues = z.infer<typeof BudgetUpdateSchema>;
+
 
 export default function SettingsPage() {
   const [currencyMode, setCurrencyMode] = useState<'fixed' | 'live'>('live');
@@ -71,6 +76,9 @@ export default function SettingsPage() {
   const [budgetHistory, setBudgetHistory] = useState<BudgetHistory[]>([]);
   const [isHistoryLoading, setHistoryLoading] = useState(false);
 
+  const [isBudgetUpdateModalOpen, setBudgetUpdateModalOpen] = useState(false);
+  const [selectedDepartmentForUpdate, setSelectedDepartmentForUpdate] = useState<Department | null>(null);
+
   const bankForm = useForm<BankAccountFormValues>({
     resolver: zodResolver(BankAccountSchema),
     defaultValues: { bankName: "", iban: "", accountNumber: "", branch: "" },
@@ -84,6 +92,11 @@ export default function SettingsPage() {
   const departmentForm = useForm<DepartmentFormValues>({
     resolver: zodResolver(DepartmentSchema),
     defaultValues: { name: "", budget: 0 },
+  });
+  
+  const budgetUpdateForm = useForm<BudgetUpdateFormValues>({
+    resolver: zodResolver(BudgetUpdateSchema),
+    defaultValues: { increaseAmount: 0 },
   });
 
   useEffect(() => {
@@ -99,7 +112,7 @@ export default function SettingsPage() {
     if (selectedDeptForHistory) {
       setHistoryLoading(true);
       listBudgetHistory(selectedDeptForHistory).then(history => {
-        setBudgetHistory(history);
+        setBudgetHistory(history.map(h => ({...h, changedAt: new Date(h.changedAt)})));
         setHistoryLoading(false);
       });
     } else {
@@ -290,6 +303,30 @@ export default function SettingsPage() {
         setEditingData({...editingData, budget: Number(value)});
     } else {
         setEditingData({...editingData, name: value});
+    }
+  };
+  
+  const openBudgetUpdateModal = (department: Department) => {
+    setSelectedDepartmentForUpdate(department);
+    budgetUpdateForm.reset();
+    setBudgetUpdateModalOpen(true);
+  };
+
+  const onBudgetUpdateSubmit = async (values: BudgetUpdateFormValues) => {
+    if (!selectedDepartmentForUpdate) return;
+    
+    setDepartmentLoading(true);
+    try {
+      const newBudget = selectedDepartmentForUpdate.budget + values.increaseAmount;
+      await updateDepartment(selectedDepartmentForUpdate.id, { budget: newBudget });
+      toast({ title: "Başarılı", description: `${selectedDepartmentForUpdate.name} departmanının bütçesi güncellendi.` });
+      await fetchDepartments();
+      setBudgetUpdateModalOpen(false);
+      setSelectedDepartmentForUpdate(null);
+    } catch (error) {
+      toast({ variant: "destructive", title: "Hata", description: "Bütçe güncellenemedi." });
+    } finally {
+      setDepartmentLoading(false);
     }
   };
 
@@ -579,6 +616,10 @@ export default function SettingsPage() {
                                         </div>
                                        ) : (
                                         <div className="flex gap-2 justify-end">
+                                            <Button variant="ghost" size="icon" onClick={() => openBudgetUpdateModal(dep)} disabled={isDepartmentLoading}>
+                                                <PlusCircle className="h-4 w-4" />
+                                                <span className="sr-only">Bütçe Arttır</span>
+                                            </Button>
                                             <Button variant="ghost" size="icon" onClick={() => handleEditDepartment(dep)} disabled={isDepartmentLoading}>
                                                 <Pencil className="h-4 w-4" />
                                                 <span className="sr-only">Düzenle</span>
@@ -600,6 +641,40 @@ export default function SettingsPage() {
             </AccordionContent>
         </AccordionItem>
       </Accordion>
+      
+      <Dialog open={isBudgetUpdateModalOpen} onOpenChange={setBudgetUpdateModalOpen}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>{selectedDepartmentForUpdate?.name} - Bütçe Artır</DialogTitle>
+                <DialogDescription>
+                    Mevcut bütçe: {formatTRY(selectedDepartmentForUpdate?.budget || 0)}. Eklenecek tutarı girin.
+                </DialogDescription>
+            </DialogHeader>
+            <Form {...budgetUpdateForm}>
+                <form onSubmit={budgetUpdateForm.handleSubmit(onBudgetUpdateSubmit)} className="space-y-4">
+                    <FormField
+                        control={budgetUpdateForm.control}
+                        name="increaseAmount"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Artış Miktarı (TRY)</FormLabel>
+                                <FormControl>
+                                    <Input type="number" placeholder="5000" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    <DialogFooter>
+                        <Button type="button" variant="outline" onClick={() => setBudgetUpdateModalOpen(false)}>Vazgeç</Button>
+                        <Button type="submit" disabled={isDepartmentLoading}>
+                            {isDepartmentLoading ? 'Güncelleniyor...' : 'Bütçeyi Güncelle'}
+                        </Button>
+                    </DialogFooter>
+                </form>
+            </Form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
