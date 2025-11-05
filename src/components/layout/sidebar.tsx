@@ -66,7 +66,7 @@ export function Sidebar() {
   
   return (
     <aside className="sticky top-0 h-screen w-64 border-r bg-card flex flex-col">
-      <div className="p-4 border-b">
+      <div className="p-4 border-b flex items-center justify-center">
         <Link href="/dashboard" className="flex items-center gap-2">
           {mounted && (
             resolvedTheme === 'dark' ? (
