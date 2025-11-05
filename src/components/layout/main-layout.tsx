@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
 import { ReactNode, useEffect } from 'react';
 import { Sidebar } from './sidebar';
+import { SidebarInset } from '@/components/ui/sidebar';
 
 export function MainLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -33,13 +34,13 @@ export function MainLayout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen">
+    <>
       <Sidebar />
-      <main className="flex-1">
+      <SidebarInset>
         <div className="w-full max-w-6xl mx-auto p-4 md:p-6 lg:p-8">
             {children}
         </div>
-      </main>
-    </div>
+      </SidebarInset>
+    </>
   );
 }

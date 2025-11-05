@@ -7,6 +7,7 @@ import { MainLayout } from '@/components/layout/main-layout';
 import { cn } from '@/lib/utils';
 import { FirebaseClientProvider } from '@/firebase';
 import { ThemeProvider } from '@/components/theme-provider';
+import { SidebarProvider } from '@/components/ui/sidebar';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
@@ -29,12 +30,14 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <FirebaseClientProvider>
-            <AuthProvider>
-              <MainLayout>{children}</MainLayout>
-              <Toaster />
-            </AuthProvider>
-          </FirebaseClientProvider>
+          <SidebarProvider>
+            <FirebaseClientProvider>
+              <AuthProvider>
+                <MainLayout>{children}</MainLayout>
+                <Toaster />
+              </AuthProvider>
+            </FirebaseClientProvider>
+          </SidebarProvider>
         </ThemeProvider>
       </body>
     </html>
