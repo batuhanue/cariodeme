@@ -11,10 +11,10 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Trash2, Pencil, Check, X } from "lucide-react";
+import { Trash2, Pencil, Check, X, History } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { listBankAccounts, createBankAccount, deleteBankAccount, createUser, listUsers, deleteUser as deleteUserFromDb, createDepartment, listDepartments, deleteDepartment, updateDepartment } from "@/lib/firestore";
-import type { BankAccount, UserProfile, Role, Department } from "@/lib/types";
+import { listBankAccounts, createBankAccount, deleteBankAccount, createUser, listUsers, deleteUser as deleteUserFromDb, createDepartment, listDepartments, deleteDepartment, updateDepartment, listBudgetHistory } from "@/lib/firestore";
+import type { BankAccount, UserProfile, Role, Department, BudgetHistory } from "@/lib/types";
 import {
   Accordion,
   AccordionContent,
@@ -22,6 +22,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 type Currency = 'USD' | 'EUR' | 'GBP';
 type Rates = { [key in Currency]?: number };
@@ -65,6 +66,10 @@ export default function SettingsPage() {
   const [editingDepartmentId, setEditingDepartmentId] = useState<string | null>(null);
   const [editingData, setEditingData] = useState<{name: string, budget: number} | null>(null);
 
+  const [isHistoryModalOpen, setHistoryModalOpen] = useState(false);
+  const [selectedDeptForHistory, setSelectedDeptForHistory] = useState<string>('');
+  const [budgetHistory, setBudgetHistory] = useState<BudgetHistory[]>([]);
+  const [isHistoryLoading, setHistoryLoading] = useState(false);
 
   const bankForm = useForm<BankAccountFormValues>({
     resolver: zodResolver(BankAccountSchema),
@@ -89,6 +94,18 @@ export default function SettingsPage() {
       fetchLiveRates();
     }
   }, [currencyMode]);
+
+  useEffect(() => {
+    if (selectedDeptForHistory) {
+      setHistoryLoading(true);
+      listBudgetHistory(selectedDeptForHistory).then(history => {
+        setBudgetHistory(history);
+        setHistoryLoading(false);
+      });
+    } else {
+      setBudgetHistory([]);
+    }
+  }, [selectedDeptForHistory]);
 
   const fetchBankAccounts = async () => {
     setBankLoading(true);
@@ -454,8 +471,57 @@ export default function SettingsPage() {
                 <div className="space-y-6 pt-4">
                     <p className="text-muted-foreground">Departmanları ve bütçelerini yönetin.</p>
                     <Card>
-                        <CardHeader>
+                        <CardHeader className="flex-row items-center justify-between">
                             <CardTitle>Yeni Departman Ekle</CardTitle>
+                             <Dialog open={isHistoryModalOpen} onOpenChange={setHistoryModalOpen}>
+                                <DialogTrigger asChild>
+                                    <Button variant="outline"><History className="mr-2 h-4 w-4"/>Departman Bütçe Geçmişi</Button>
+                                </DialogTrigger>
+                                <DialogContent className="max-w-2xl">
+                                    <DialogHeader>
+                                        <DialogTitle>Departman Bütçe Geçmişi</DialogTitle>
+                                        <DialogDescription>
+                                            Bir departman seçerek geçmiş bütçe değişikliklerini görüntüleyin.
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                    <div className="space-y-4">
+                                        <Select onValueChange={setSelectedDeptForHistory}>
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Bir departman seçin..." />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {departments.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                        <div className="max-h-96 overflow-y-auto">
+                                            <Table>
+                                                <TableHeader>
+                                                    <TableRow>
+                                                        <TableHead>Değişiklik Tarihi</TableHead>
+                                                        <TableHead>Eski Bütçe</TableHead>
+                                                        <TableHead>Yeni Bütçe</TableHead>
+                                                    </TableRow>
+                                                </TableHeader>
+                                                <TableBody>
+                                                    {isHistoryLoading ? (
+                                                         <TableRow><TableCell colSpan={3} className="text-center p-4"><Skeleton className="h-8 w-full" /></TableCell></TableRow>
+                                                    ) : budgetHistory.length > 0 ? (
+                                                        budgetHistory.map(h => (
+                                                            <TableRow key={h.id}>
+                                                                <TableCell>{new Date(h.changedAt).toLocaleString('tr-TR')}</TableCell>
+                                                                <TableCell>{formatTRY(h.oldBudget)}</TableCell>
+                                                                <TableCell>{formatTRY(h.newBudget)}</TableCell>
+                                                            </TableRow>
+                                                        ))
+                                                    ) : (
+                                                        <TableRow><TableCell colSpan={3} className="text-center p-8">Seçilen departman için geçmiş bulunamadı.</TableCell></TableRow>
+                                                    )}
+                                                </TableBody>
+                                            </Table>
+                                        </div>
+                                    </div>
+                                </DialogContent>
+                            </Dialog>
                         </CardHeader>
                         <CardContent>
                              <Form {...departmentForm}>

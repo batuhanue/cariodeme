@@ -13,6 +13,7 @@
  * - /payments/{paymentId}: Stores payment request data; accessible to all users.
  * - /paymentTemplates/{templateId}: Stores payment templates; accessible to the creator.
  * - /departments/{departmentId}: Stores department data; accessible to admins.
+ * - /departments/{departmentId}/history/{historyId}: Stores budget change history for a department.
  *
  * Key Security Decisions:
  * - User listing is not allowed to protect privacy.
@@ -201,6 +202,19 @@ service cloud.firestore {
 
       allow get, list: if isSignedIn();
       allow create, update, delete: if isAdmin();
+      
+      /**
+       * @description Secure budget history. Only signed-in users can read history. Admins can write.
+       * @path /departments/{departmentId}/history/{historyId}
+       * @allow (read) Any signed-in user can read budget history.
+       * @allow (write) Admins can create history records.
+       * @principle Allow read access to signed-in users, restrict writes to admins.
+       */
+      match /history/{historyId} {
+          allow get, list: if isSignedIn();
+          allow create: if isAdmin();
+          allow update, delete: if false; // History should be immutable
+      }
     }
   }
 }

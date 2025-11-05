@@ -90,3 +90,11 @@ export type Department = {
     budget: number;
     createdAt: Date;
 }
+
+export type BudgetHistory = {
+    id: string;
+    changedAt: Date;
+    oldBudget: number;
+    newBudget: number;
+    changedBy: string; // User ID
+}

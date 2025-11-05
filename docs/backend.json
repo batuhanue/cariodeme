@@ -374,6 +374,42 @@
         "budget",
         "createdAt"
       ]
+    },
+    "BudgetHistory": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "Bütçe Geçmişi",
+        "type": "object",
+        "description": "Bir departmanın bütçesindeki bir değişikliği temsil eder.",
+        "properties": {
+            "id": {
+                "type": "string",
+                "description": "Geçmiş kaydı için benzersiz tanımlayıcı."
+            },
+            "changedAt": {
+                "type": "string",
+                "description": "Değişikliğin yapıldığı zaman damgası.",
+                "format": "date-time"
+            },
+            "oldBudget": {
+                "type": "number",
+                "description": "Değişiklikten önceki bütçe tutarı."
+            },
+            "newBudget": {
+                "type": "number",
+                "description": "Değişiklikten sonraki yeni bütçe tutarı."
+            },
+            "changedBy": {
+                "type": "string",
+                "description": "Değişikliği yapan kullanıcının kimliği."
+            }
+        },
+        "required": [
+            "id",
+            "changedAt",
+            "oldBudget",
+            "newBudget",
+            "changedBy"
+        ]
     }
   },
   "auth": {
@@ -496,6 +532,26 @@
             {
               "name": "departmentId",
               "description": "Departmanın benzersiz tanımlayıcısı."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/departments/{departmentId}/history/{historyId}",
+        "definition": {
+          "entityName": "BudgetHistory",
+          "schema": {
+            "$ref": "#/backend/entities/BudgetHistory"
+          },
+          "description": "Bir departmanın bütçe değişikliklerinin geçmişini saklar.",
+          "params": [
+            {
+              "name": "departmentId",
+              "description": "Departmanın benzersiz tanımlayıcısı."
+            },
+            {
+                "name": "historyId",
+                "description": "Bütçe geçmişi kaydının benzersiz tanımlayıcısı."
             }
           ]
         }

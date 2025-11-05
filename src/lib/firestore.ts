@@ -20,7 +20,7 @@ import {
 } from "firebase/firestore";
 import { initializeFirebase, errorEmitter, FirestorePermissionError } from "@/firebase";
 import { decodeCursor, encodeCursor } from "./pagination";
-import type { Payment, Company, Iban, PaymentStatus, BankAccount, PaymentTemplate, UserProfile, Role, Department } from "./types";
+import type { Payment, Company, Iban, PaymentStatus, BankAccount, PaymentTemplate, UserProfile, Role, Department, BudgetHistory } from "./types";
 import { setDocumentNonBlocking, addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
 import { getAuth, createUserWithEmailAndPassword } from "firebase/auth";
 
@@ -63,7 +63,7 @@ const bankAccountConverter = createConverter<BankAccount>();
 const paymentTemplateConverter = createConverter<PaymentTemplate>();
 const userProfileConverter = createConverter<UserProfile>();
 const departmentConverter = createConverter<Department>();
-
+const budgetHistoryConverter = createConverter<BudgetHistory>();
 
 // Payment Functions
 export async function createPayment(p: Omit<Payment, "id" | "createdAt" | "updatedAt">) {
@@ -415,11 +415,19 @@ export async function listDepartments(): Promise<Department[]> {
 }
 
 export async function updateDepartment(id: string, data: Partial<Omit<Department, 'id' | 'createdAt'>>) {
-    const docRef = doc(db, 'departments', id);
-    updateDocumentNonBlocking(docRef, data);
+  const docRef = doc(db, 'departments', id);
+  updateDocumentNonBlocking(docRef, data);
 }
+
 
 export async function deleteDepartment(id: string) {
     const docRef = doc(db, 'departments', id);
     deleteDocumentNonBlocking(docRef);
+}
+
+export async function listBudgetHistory(departmentId: string): Promise<BudgetHistory[]> {
+    const historyRef = collection(db, 'departments', departmentId, 'history');
+    const q = query(historyRef, orderBy('changedAt', 'desc'));
+    const snap = await getDocs(q.withConverter(budgetHistoryConverter));
+    return snap.docs.map(doc => doc.data());
 }
