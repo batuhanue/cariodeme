@@ -53,13 +53,13 @@ const monthlyChartConfig = {
 const departmentChartConfig = {
   bütçe: {
     label: "Bütçe",
-    color: "hsl(var(--secondary))",
+    color: "hsl(var(--chart-budget))",
   },
   harcama: {
     label: "Harcama",
-    color: "hsl(var(--primary))",
+    color: "hsl(var(--chart-spend))",
   },
-} satisfies ChartConfig
+} satisfies ChartConfig;
 
 export default function Dashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
@@ -450,15 +450,15 @@ export default function Dashboard() {
             <CardTitle>Departman Bütçe vs. Harcama</CardTitle>
           </CardHeader>
           <CardContent>
-            <ChartContainer config={departmentChartConfig} className="h-64">
+             <ChartContainer config={departmentChartConfig} className="h-64">
               <BarChart data={departmentChartData} barGap={4}>
                 <CartesianGrid vertical={false} />
                 <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} />
                 <YAxis width={80} tickFormatter={(value) => formatTRY(value)} />
                 <Tooltip content={<ChartTooltipContent />} />
                 <Legend />
-                <Bar dataKey="bütçe" fill="var(--color-bütçe)" radius={4} />
-                <Bar dataKey="harcama" fill="var(--color-harcama)" radius={4} />
+                <Bar dataKey="bütçe" fill="var(--color-bütçe)" radius={4} stackId="a" />
+                <Bar dataKey="harcama" fill="var(--color-harcama)" radius={4} stackId="a" />
               </BarChart>
             </ChartContainer>
           </CardContent>
@@ -695,5 +695,3 @@ function DashboardSkeleton() {
         </div>
     );
 }
-
-    

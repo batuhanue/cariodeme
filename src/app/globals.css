@@ -32,6 +32,8 @@
     --sidebar-accent-foreground: 220 14.3% 9.1%;
     --sidebar-border: 220 13% 89%;
     --sidebar-ring: 145 63% 35%;
+    --chart-budget: 145 63% 35% / 0.2;
+    --chart-spend: 220 13% 60%;
   }
 
   .dark {
@@ -62,6 +64,8 @@
     --sidebar-accent-foreground: 220 14.3% 9.1%;
     --sidebar-border: 215 27.9% 16.9%;
     --sidebar-ring: 145 63% 35%;
+    --chart-budget: 145 63% 35% / 0.2;
+    --chart-spend: 220 13% 80%;
   }
 }
 
