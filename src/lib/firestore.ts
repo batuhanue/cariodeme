@@ -18,7 +18,7 @@ import {
   QueryConstraint,
   setDoc,
 } from "firebase/firestore";
-import { initializeFirebase } from "@/firebase";
+import { initializeFirebase, errorEmitter, FirestorePermissionError } from "@/firebase";
 import { decodeCursor, encodeCursor } from "./pagination";
 import type { Payment, Company, Iban, PaymentStatus, BankAccount, PaymentTemplate, UserProfile, Role } from "./types";
 import { setDocumentNonBlocking, addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
@@ -342,22 +342,36 @@ export async function getDashboardData() {
 
 // User Management Functions
 export async function createUser(data: { displayName: string, email: string, password: string, role: Role }) {
-    // This should be called from a server-side environment (e.g. a Cloud Function)
-    // for security reasons. For this prototype, we'll call it from the client,
-    // but this is not recommended for production.
     const auth = getAuth();
     
     // Create the user in Firebase Auth
     const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
     const user = userCredential.user;
 
-    // Create the user profile in Firestore
-    const userDocRef = doc(db, 'users', user.uid);
-    await setDoc(userDocRef, {
+    // Prepare data for Firestore
+    const userProfileData = {
         displayName: data.displayName,
         email: data.email,
         role: data.role
-    });
+    };
+
+    // Create the user profile in Firestore and handle potential permission errors
+    const userDocRef = doc(db, 'users', user.uid);
+    
+    // Use a non-blocking set with contextual error handling
+    setDoc(userDocRef, userProfileData)
+        .catch((serverError) => {
+            const permissionError = new FirestorePermissionError({
+                path: userDocRef.path,
+                operation: 'create',
+                requestResourceData: userProfileData,
+            });
+            errorEmitter.emit('permission-error', permissionError);
+            
+            // Re-throw the original error to allow the caller's catch block to run
+            // This is useful for resetting loading states in the UI
+            throw serverError;
+        });
 
     return user.uid;
 }
