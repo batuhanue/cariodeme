@@ -20,6 +20,8 @@ export type Iban = {
   companyId: string;
   bankName: string;
   iban: string;
+  accountNumber?: string;
+  branch?: string;
   isDefault?: boolean;
   createdAt: Date;
 };

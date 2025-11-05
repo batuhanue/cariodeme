@@ -35,6 +35,8 @@ type CompanyFormValues = z.infer<typeof CompanySchema>;
 const IbanSchema = z.object({
   bankName: z.string().min(1, "Banka adı zorunludur."),
   iban: z.string().min(26, "IBAN geçerli olmalıdır.").max(34),
+  accountNumber: z.string().optional(),
+  branch: z.string().optional(),
 });
 type IbanFormValues = z.infer<typeof IbanSchema>;
 
@@ -66,7 +68,7 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
 
   const ibanForm = useForm<IbanFormValues>({
     resolver: zodResolver(IbanSchema),
-    defaultValues: { bankName: "", iban: "" },
+    defaultValues: { bankName: "", iban: "", accountNumber: "", branch: "" },
   });
 
   useEffect(() => {
@@ -163,7 +165,7 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
               <Card>
                 <CardHeader>
                   <CardTitle>Firma Bilgileri</CardTitle>
-                  <CardDescription>Oluşturulma tarihi {company.createdAt.toLocaleDateString()}</CardDescription>
+                  <CardDescription>Oluşturulma tarihi {new Date(company.createdAt).toLocaleDateString()}</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -202,6 +204,8 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
                                 <form onSubmit={ibanForm.handleSubmit(onIbanSubmit)} className="space-y-4">
                                     <FormField control={ibanForm.control} name="bankName" render={({ field }) => ( <FormItem><FormLabel>Banka Adı</FormLabel><FormControl><Input placeholder="Akbank" {...field} /></FormControl><FormMessage /></FormItem>)} />
                                     <FormField control={ibanForm.control} name="iban" render={({ field }) => ( <FormItem><FormLabel>IBAN</FormLabel><FormControl><Input placeholder="TR..." {...field} /></FormControl><FormMessage /></FormItem>)} />
+                                    <FormField control={ibanForm.control} name="accountNumber" render={({ field }) => ( <FormItem><FormLabel>Hesap No (Opsiyonel)</FormLabel><FormControl><Input placeholder="123456" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                                    <FormField control={ibanForm.control} name="branch" render={({ field }) => ( <FormItem><FormLabel>Şube (Opsiyonel)</FormLabel><FormControl><Input placeholder="Maslak Şubesi" {...field} /></FormControl><FormMessage /></FormItem>)} />
                                     <Button type="submit" disabled={isLoading}>{isLoading ? 'Ekleniyor...' : 'IBAN Ekle'}</Button>
                                 </form>
                             </Form>
@@ -215,6 +219,8 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
                   <TableRow>
                     <TableHead>Banka Adı</TableHead>
                     <TableHead>IBAN</TableHead>
+                    <TableHead>Hesap No</TableHead>
+                    <TableHead>Şube</TableHead>
                     <TableHead><span className="sr-only">İşlemler</span></TableHead>
                   </TableRow>
                 </TableHeader>
@@ -223,6 +229,8 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
                     <TableRow key={iban.id}>
                       <TableCell>{iban.bankName}</TableCell>
                       <TableCell className="font-mono">{iban.iban}</TableCell>
+                      <TableCell>{iban.accountNumber || "—"}</TableCell>
+                      <TableCell>{iban.branch || "—"}</TableCell>
                       <TableCell className="text-right">
                         <Button variant="ghost" size="icon" onClick={() => handleDeleteIban(iban.id)}>
                             <Trash2 className="h-4 w-4" />
@@ -231,7 +239,7 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
                       </TableCell>
                     </TableRow>
                   )) : (
-                    <TableRow><TableCell colSpan={3} className="h-24 text-center">Henüz IBAN eklenmemiş.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={5} className="h-24 text-center">Henüz IBAN eklenmemiş.</TableCell></TableRow>
                   )}
                 </TableBody>
               </Table>

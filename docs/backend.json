@@ -88,6 +88,14 @@
           "type": "string",
           "description": "Uluslararası Banka Hesap Numarası."
         },
+        "accountNumber": {
+            "type": "string",
+            "description": "Bankanın hesap numarası."
+        },
+        "branch": {
+            "type": "string",
+            "description": "Bankanın şube bilgisi."
+        },
         "isDefault": {
           "type": "boolean",
           "description": "Bunun firma için varsayılan IBAN olup olmadığını belirtir."
