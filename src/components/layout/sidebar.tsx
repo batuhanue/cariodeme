@@ -9,7 +9,7 @@ import {
   LogOut,
   Settings,
   ChevronDown,
-  TurkishLira,
+  CreditCard,
 } from 'lucide-react';
 import { signOut as firebaseSignOut } from 'firebase/auth';
 
@@ -31,7 +31,7 @@ import { ThemeToggle } from './theme-toggle';
 
 const navItems = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Gösterge Paneli' },
-  { href: '/payments', icon: TurkishLira, label: 'Ödemeler' },
+  { href: '/payments', icon: CreditCard, label: 'Ödemeler' },
   { href: '/companies', icon: Building, label: 'Firmalar' },
   { href: '/settings', icon: Settings, label: 'Ayarlar' },
 ];
