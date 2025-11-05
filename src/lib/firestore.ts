@@ -414,6 +414,11 @@ export async function listDepartments(): Promise<Department[]> {
     return snap.docs.map(doc => doc.data());
 }
 
+export async function updateDepartment(id: string, data: Partial<Omit<Department, 'id' | 'createdAt'>>) {
+    const docRef = doc(db, 'departments', id);
+    updateDocumentNonBlocking(docRef, data);
+}
+
 export async function deleteDepartment(id: string) {
     const docRef = doc(db, 'departments', id);
     deleteDocumentNonBlocking(docRef);

@@ -11,9 +11,9 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Trash2 } from "lucide-react";
+import { Trash2, Pencil, Check, X } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { listBankAccounts, createBankAccount, deleteBankAccount, createUser, listUsers, deleteUser as deleteUserFromDb, createDepartment, listDepartments, deleteDepartment } from "@/lib/firestore";
+import { listBankAccounts, createBankAccount, deleteBankAccount, createUser, listUsers, deleteUser as deleteUserFromDb, createDepartment, listDepartments, deleteDepartment, updateDepartment } from "@/lib/firestore";
 import type { BankAccount, UserProfile, Role, Department } from "@/lib/types";
 import {
   Accordion,
@@ -61,6 +61,10 @@ export default function SettingsPage() {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const { toast } = useToast();
+
+  const [editingDepartmentId, setEditingDepartmentId] = useState<string | null>(null);
+  const [editingData, setEditingData] = useState<{name: string, budget: number} | null>(null);
+
 
   const bankForm = useForm<BankAccountFormValues>({
     resolver: zodResolver(BankAccountSchema),
@@ -237,6 +241,41 @@ export default function SettingsPage() {
         setDepartmentLoading(false);
     }
   }
+  
+  const handleEditDepartment = (dep: Department) => {
+    setEditingDepartmentId(dep.id);
+    setEditingData({ name: dep.name, budget: dep.budget });
+  };
+
+  const handleCancelEdit = () => {
+    setEditingDepartmentId(null);
+    setEditingData(null);
+  };
+  
+  const handleSaveDepartment = async () => {
+    if (!editingDepartmentId || !editingData) return;
+    setDepartmentLoading(true);
+    try {
+      await updateDepartment(editingDepartmentId, editingData);
+      toast({ title: "Başarılı", description: "Departman güncellendi." });
+      await fetchDepartments();
+      handleCancelEdit();
+    } catch (error) {
+      toast({ variant: "destructive", title: "Hata", description: "Departman güncellenemedi." });
+    } finally {
+      setDepartmentLoading(false);
+    }
+  };
+
+  const handleEditingDataChange = (field: 'name' | 'budget', value: string) => {
+    if (!editingData) return;
+    if (field === 'budget') {
+        setEditingData({...editingData, budget: Number(value)});
+    } else {
+        setEditingData({...editingData, name: value});
+    }
+  };
+
 
   const getRoleName = (role: Role) => ({ admin: 'Yönetici', user: 'Kullanıcı', approver: 'Onaycı' }[role]);
   const formatTRY = (n: number) => n.toLocaleString("tr-TR", { style: "currency", currency: "TRY" });
@@ -433,7 +472,7 @@ export default function SettingsPage() {
                             <TableRow>
                                 <TableHead>Departman Adı</TableHead>
                                 <TableHead>Bütçe</TableHead>
-                                <TableHead><span className="sr-only">İşlemler</span></TableHead>
+                                <TableHead className="text-right">İşlemler</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -441,13 +480,49 @@ export default function SettingsPage() {
                                 <TableRow><TableCell colSpan={3}><Skeleton className="h-10" /></TableCell></TableRow>
                             ) : departments.length > 0 ? departments.map(dep => (
                                 <TableRow key={dep.id}>
-                                    <TableCell>{dep.name}</TableCell>
-                                    <TableCell>{formatTRY(dep.budget)}</TableCell>
+                                    <TableCell>
+                                      {editingDepartmentId === dep.id ? (
+                                        <Input
+                                          value={editingData?.name ?? ''}
+                                          onChange={(e) => handleEditingDataChange('name', e.target.value)}
+                                        />
+                                      ) : (
+                                        dep.name
+                                      )}
+                                    </TableCell>
+                                    <TableCell>
+                                      {editingDepartmentId === dep.id ? (
+                                        <Input
+                                          type="number"
+                                          value={editingData?.budget ?? 0}
+                                          onChange={(e) => handleEditingDataChange('budget', e.target.value)}
+                                        />
+                                      ) : (
+                                        formatTRY(dep.budget)
+                                      )}
+                                    </TableCell>
                                     <TableCell className="text-right">
-                                        <Button variant="ghost" size="icon" onClick={() => handleDeleteDepartment(dep.id)} disabled={isDepartmentLoading}>
-                                            <Trash2 className="h-4 w-4" />
-                                            <span className="sr-only">Sil</span>
-                                        </Button>
+                                       {editingDepartmentId === dep.id ? (
+                                        <div className="flex gap-2 justify-end">
+                                            <Button variant="ghost" size="icon" onClick={handleSaveDepartment}>
+                                                <Check className="h-4 w-4" />
+                                            </Button>
+                                            <Button variant="ghost" size="icon" onClick={handleCancelEdit}>
+                                                <X className="h-4 w-4" />
+                                            </Button>
+                                        </div>
+                                       ) : (
+                                        <div className="flex gap-2 justify-end">
+                                            <Button variant="ghost" size="icon" onClick={() => handleEditDepartment(dep)} disabled={isDepartmentLoading}>
+                                                <Pencil className="h-4 w-4" />
+                                                <span className="sr-only">Düzenle</span>
+                                            </Button>
+                                            <Button variant="ghost" size="icon" onClick={() => handleDeleteDepartment(dep.id)} disabled={isDepartmentLoading}>
+                                                <Trash2 className="h-4 w-4" />
+                                                <span className="sr-only">Sil</span>
+                                            </Button>
+                                        </div>
+                                       )}
                                     </TableCell>
                                 </TableRow>
                             )) : (
