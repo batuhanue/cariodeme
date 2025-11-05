@@ -11,6 +11,7 @@ import {
   ChevronDown,
   CreditCard,
   PanelLeft,
+  FileText,
 } from 'lucide-react';
 import { signOut as firebaseSignOut } from 'firebase/auth';
 import Image from 'next/image';
@@ -48,6 +49,7 @@ import { useEffect, useState } from 'react';
 const navItems = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Gösterge Paneli' },
   { href: '/payments', icon: CreditCard, label: 'Ödemeler' },
+  { href: '/templates', icon: FileText, label: 'Ödeme Şablonları' },
   { href: '/companies', icon: Building, label: 'Firmalar' },
   { href: '/settings', icon: Settings, label: 'Ayarlar' },
 ];

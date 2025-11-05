@@ -51,6 +51,20 @@ export type PaymentWithIdAndCompany = Payment & {
     company: Company;
 };
 
+export type PaymentTemplate = {
+  id: string;
+  templateName: string;
+  companyId: string;
+  companyName: string;
+  description?: string;
+  amount: number;
+  currency: "TRY";
+  invoiceNo?: string;
+  department?: string;
+  creatorId: string;
+  createdAt: Date;
+};
+
 export type UserProfile = {
   uid: string;
   email: string | null;

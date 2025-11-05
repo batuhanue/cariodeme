@@ -1,0 +1,127 @@
+'use client';
+import { Suspense, useEffect, useState } from "react";
+import Link from "next/link";
+import { listPaymentTemplates, createPaymentFromTemplate } from "@/lib/firestore";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { PlusCircle, Send } from "lucide-react";
+import type { PaymentTemplate } from "@/lib/types";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
+
+function PaymentTemplatesPageContent() {
+  const [templates, setTemplates] = useState<PaymentTemplate[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState<string | null>(null);
+  const { toast } = useToast();
+  const { user, userProfile } = useAuth();
+
+  useEffect(() => {
+    async function fetchTemplates() {
+      setLoading(true);
+      try {
+        const templateData = await listPaymentTemplates();
+        setTemplates(templateData);
+      } catch (error) {
+        toast({ variant: "destructive", title: "Hata", description: "Ödeme şablonları yüklenemedi." });
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchTemplates();
+  }, [toast]);
+
+  const handleSendForApproval = async (template: PaymentTemplate) => {
+    if (!user || !userProfile) {
+      toast({ variant: "destructive", title: "Hata", description: "İşlem yapmak için giriş yapmalısınız." });
+      return;
+    }
+    setSending(template.id);
+    try {
+      await createPaymentFromTemplate(template, user.uid, userProfile.displayName || user.email!);
+      toast({ title: "Başarılı", description: `'${template.templateName}' şablonundan ödeme talebi oluşturuldu ve onaya gönderildi.` });
+    } catch (error) {
+      toast({ variant: "destructive", title: "Hata", description: "Ödeme talebi oluşturulamadı." });
+    } finally {
+      setSending(null);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h1 className="text-3xl font-bold">Ödeme Şablonları</h1>
+        <Link href="/templates/new" passHref>
+          <Button>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Yeni Şablon
+          </Button>
+        </Link>
+      </div>
+      
+      <Card>
+        <CardHeader>
+          <CardTitle>Kayıtlı Şablonlar</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Şablon Adı</TableHead>
+                  <TableHead>Firma</TableHead>
+                  <TableHead>Açıklama</TableHead>
+                  <TableHead className="text-right">Tutar</TableHead>
+                  <TableHead><span className="sr-only">İşlemler</span></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loading ? (
+                  Array.from({ length: 5 }).map((_, i) => (
+                    <TableRow key={i}>
+                      <TableCell colSpan={5}><div className="h-8 animate-pulse bg-muted rounded-md" /></TableCell>
+                    </TableRow>
+                  ))
+                ) : templates.length > 0 ? (
+                  templates.map(t => (
+                    <TableRow key={t.id}>
+                      <TableCell className="font-medium">{t.templateName}</TableCell>
+                      <TableCell>{t.companyName}</TableCell>
+                      <TableCell>{t.description || "—"}</TableCell>
+                      <TableCell className="text-right font-mono">{t.amount.toLocaleString("tr-TR", { style: "currency", currency: "TRY" })}</TableCell>
+                      <TableCell className="text-right">
+                        <Button 
+                            size="sm" 
+                            onClick={() => handleSendForApproval(t)}
+                            disabled={sending === t.id}
+                        >
+                          <Send className="mr-2 h-4 w-4" />
+                          {sending === t.id ? 'Gönderiliyor...' : 'Onaya Gönder'}
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={5} className="h-24 text-center">
+                      Henüz ödeme şablonu oluşturulmamış.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+export default function PaymentTemplatesPage() {
+    return (
+        <Suspense fallback={<div>Yükleniyor...</div>}>
+            <PaymentTemplatesPageContent />
+        </Suspense>
+    )
+}

@@ -19,7 +19,7 @@ import {
 } from "firebase/firestore";
 import { initializeFirebase } from "@/firebase";
 import { decodeCursor, encodeCursor } from "./pagination";
-import type { Payment, Company, Iban, PaymentStatus, BankAccount } from "./types";
+import type { Payment, Company, Iban, PaymentStatus, BankAccount, PaymentTemplate } from "./types";
 import { setDocumentNonBlocking, addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
 
 
@@ -58,6 +58,8 @@ const companyConverter = createConverter<Company>();
 const ibanConverter = createConverter<Iban>();
 const paymentConverter = createConverter<Payment>();
 const bankAccountConverter = createConverter<BankAccount>();
+const paymentTemplateConverter = createConverter<PaymentTemplate>();
+
 
 // Payment Functions
 export async function createPayment(p: Omit<Payment, "id" | "createdAt" | "updatedAt">) {
@@ -251,6 +253,42 @@ export async function listBankAccounts(): Promise<BankAccount[]> {
 export async function deleteBankAccount(id: string) {
   const docRef = doc(db, 'bankAccounts', id);
   deleteDocumentNonBlocking(docRef);
+}
+
+
+// Payment Template Functions
+export async function createPaymentTemplate(template: Omit<PaymentTemplate, "id" | "createdAt">): Promise<string> {
+  const ref = collection(db, "paymentTemplates");
+  const docRef = await addDoc(ref, {
+    ...template,
+    createdAt: Timestamp.now(),
+  });
+  return docRef.id;
+}
+
+export async function listPaymentTemplates(): Promise<PaymentTemplate[]> {
+  const templatesRef = collection(db, "paymentTemplates");
+  const q = query(templatesRef, orderBy("templateName", "asc"));
+  const snap = await getDocs(q.withConverter(paymentTemplateConverter));
+  return snap.docs.map(doc => doc.data());
+}
+
+export async function createPaymentFromTemplate(template: PaymentTemplate, requesterId: string, requesterName: string): Promise<string> {
+    const paymentData = {
+        requesterId,
+        requesterName,
+        department: template.department,
+        companyId: template.companyId,
+        companyName: template.companyName,
+        description: template.description,
+        amount: template.amount,
+        currency: template.currency,
+        dueDate: new Date(), // Set due date to today, can be adjusted
+        invoiceNo: template.invoiceNo,
+        status: 'pending' as PaymentStatus,
+        bankName: null,
+    };
+    return createPayment(paymentData);
 }
 
 

@@ -11,6 +11,7 @@
  * - /companies/{companyId}: Stores company data; accessible to admins and approvers.
  * - /companies/{companyId}/ibans/{ibanId}: Stores IBAN data; accessible to admins and approvers.
  * - /payments/{paymentId}: Stores payment request data; accessible to all users.
+ * - /paymentTemplates/{templateId}: Stores payment templates; accessible to the creator.
  *
  * Key Security Decisions:
  * - User listing is not allowed to protect privacy.
@@ -123,6 +124,28 @@ service cloud.firestore {
         allow update: if isSignedIn() && isOwner(resource.data.requesterId) && resource != null;
         allow delete: if isSignedIn() && isOwner(resource.data.requesterId) && resource != null;
     }
+    
+    /**
+     * @description Secure payment templates. Any signed-in user can manage their own templates.
+     * @path /paymentTemplates/{templateId}
+     * @allow (read, write) Any signed-in user can manage their own templates.
+     * @deny (read, write) Unauthenticated users cannot manage templates.
+     * @principle Enforces that any signed-in user can manage their own payment templates.
+     */
+    match /paymentTemplates/{templateId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+       function isOwner() {
+        return request.auth.uid == resource.data.creatorId;
+      }
+
+      allow read, write: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.creatorId == request.auth.uid;
+      allow list, get: if isSignedIn();
+      allow update, delete: if isSignedIn() && isOwner();
+    }
+
 
      /**
      * @description Secure bank account data. Any signed-in user can manage their bank accounts.

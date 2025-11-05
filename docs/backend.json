@@ -198,6 +198,69 @@
         "updatedAt"
       ]
     },
+    "PaymentTemplate": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Ödeme Şablonu",
+      "type": "object",
+      "description": "Tekrar eden ödeme talepleri için bir şablonu temsil eder.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Şablon için benzersiz tanımlayıcı."
+        },
+        "templateName": {
+          "type": "string",
+          "description": "Şablon için kullanıcı tarafından tanımlanan ad."
+        },
+        "companyId": {
+          "type": "string",
+          "description": "Firma referansı."
+        },
+        "companyName": {
+          "type": "string",
+          "description": "Denormalize edilmiş firma adı."
+        },
+        "description": {
+          "type": "string",
+          "description": "Ödeme açıklaması."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Ödeme tutarı."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Para birimi (örn. 'TRY')."
+        },
+        "invoiceNo": {
+          "type": "string",
+          "description": "Fatura numarası."
+        },
+        "department": {
+          "type": "string",
+          "description": "Talep eden departman."
+        },
+        "creatorId": {
+          "type": "string",
+          "description": "Şablonu oluşturan kullanıcının kimliği."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Şablonun oluşturulduğu zaman damgası.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "templateName",
+        "companyId",
+        "companyName",
+        "amount",
+        "currency",
+        "creatorId",
+        "createdAt"
+      ]
+    },
     "User": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Kullanıcı",
@@ -341,6 +404,22 @@
             {
               "name": "paymentId",
               "description": "Ödeme talebinin benzersiz tanımlayıcısı."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/paymentTemplates/{templateId}",
+        "definition": {
+          "entityName": "PaymentTemplate",
+          "schema": {
+            "$ref": "#/backend/entities/PaymentTemplate"
+          },
+          "description": "Kullanıcılar tarafından oluşturulan ödeme şablonlarını saklar.",
+          "params": [
+            {
+              "name": "templateId",
+              "description": "Ödeme şablonunun benzersiz tanımlayıcısı."
             }
           ]
         }
