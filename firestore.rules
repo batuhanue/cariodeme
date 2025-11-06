@@ -14,11 +14,13 @@
  * - /paymentTemplates/{templateId}: Stores payment templates; accessible to the creator.
  * - /departments/{departmentId}: Stores department data; accessible to admins.
  * - /departments/{departmentId}/history/{historyId}: Stores budget change history for a department.
+ * - /expenseReports/{reportId}: Stores employee expense reports.
  *
  * Key Security Decisions:
  * - User listing is not allowed to protect privacy.
  * - Company and IBAN management is restricted to users with 'admin' or 'approver' roles.
  * - Payments are publicly readable, but can only be created/updated/deleted by authorized users.
+ * - Expense reports are only accessible by the creator or by an admin.
  *
  * Denormalization for Authorization:
  * - The `Payment` entity includes `companyName` and `requesterName` to avoid costly `get()` calls to the `companies` and `users` collections during rule evaluation.
@@ -228,6 +230,33 @@ service cloud.firestore {
           allow create: if isAdmin();
           allow update, delete: if false; // History should be immutable
       }
+    }
+    
+    /**
+     * @description Secure expense reports. Users can manage their own, admins can manage all.
+     * @path /expenseReports/{reportId}
+     * @allow (create) Any signed-in user can create their own expense report.
+     * @allow (read, list) Users can only read their own reports, admins can read all.
+     * @allow (update, delete) Users can only update/delete their own reports if status is 'pending'. Admins can always update/delete.
+     * @principle Enforces ownership and admin override for expense reports.
+     */
+    match /expenseReports/{reportId} {
+      function isSignedIn() {
+          return request.auth != null;
+      }
+      function isOwner(requesterId) {
+          return isSignedIn() && request.auth.uid == requesterId;
+      }
+      function isAdmin() {
+          return isSignedIn() && getUserRole() == 'admin';
+      }
+      function getUserRole() {
+        return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+      }
+
+      allow create: if isSignedIn() && request.resource.data.requesterId == request.auth.uid;
+      allow get, list: if isOwner(resource.data.requesterId) || isAdmin();
+      allow update, delete: if (isOwner(resource.data.requesterId) && resource.data.status == 'pending') || isAdmin();
     }
   }
 }

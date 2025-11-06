@@ -34,8 +34,8 @@ export type Payment = {
   requesterId?: string;
   requesterName: string;
   department?: string;
-  companyId: string;
-  companyName: string;
+  companyId?: string; // Optional for expenses
+  companyName: string; // For expenses, this could be the period like "Ocak 2024 Masraf"
   description?: string;
   amount: number;
   currency: "TRY";
@@ -45,6 +45,8 @@ export type Payment = {
   status: PaymentStatus;
   createdAt: Date;
   updatedAt: Date;
+  isExpense?: boolean; // Flag to identify expense reimbursement
+  expenseReportId?: string; // Link to the original expense report
 };
 
 export type PaymentWithIdAndCompany = Payment & {
@@ -98,4 +100,28 @@ export type BudgetHistory = {
     oldBudget: number;
     newBudget: number;
     changedBy: string; // User ID
+}
+
+export type ExpenseCategory = "Ulaşım" | "Yakıt" | "Yemek" | "Temsil" | "Otel" | "Diğer";
+
+export type ExpenseItem = {
+    id: string;
+    date: Date;
+    receiptNo: string;
+    vat: number;
+    description: string;
+    category: ExpenseCategory;
+    price: number;
+}
+
+export type ExpenseReport = {
+    id: string;
+    period: string; // e.g., "Ocak 2024"
+    items: ExpenseItem[];
+    totalAmount: number;
+    status: PaymentStatus;
+    requesterId: string;
+    requesterName: string;
+    createdAt: Date;
+    updatedAt: Date;
 }

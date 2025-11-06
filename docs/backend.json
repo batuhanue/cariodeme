@@ -122,7 +122,7 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Ödeme",
       "type": "object",
-      "description": "Bir ödeme talebini temsil eder.",
+      "description": "Bir ödeme talebini temsil eder. Bu, bir firmaya yapılan standart bir ödeme veya bir çalışana yapılan masraf geri ödemesi olabilir.",
       "properties": {
         "id": {
           "type": "string",
@@ -142,11 +142,11 @@
         },
         "companyId": {
           "type": "string",
-          "description": "Firmaya referans. (İlişki: Firma 1:N Ödeme)"
+          "description": "Firmaya referans. Masraf geri ödemeleri için boş olabilir. (İlişki: Firma 1:N Ödeme)"
         },
         "companyName": {
           "type": "string",
-          "description": "Daha hızlı listeler için firmanın denormalize edilmiş adı."
+          "description": "Daha hızlı listeler için firmanın denormalize edilmiş adı. Masraf bildirimleri için 'Ocak 2024 Masrafları' gibi bir dönem adı olabilir."
         },
         "description": {
           "type": "string",
@@ -178,6 +178,14 @@
           "type": "string",
           "description": "Ödemenin durumu (örn. 'beklemede', 'onaylandı', 'ödendi', 'reddedildi')."
         },
+        "isExpense": {
+          "type": "boolean",
+          "description": "Bu ödemenin bir masraf geri ödemesi olup olmadığını belirtir."
+        },
+        "expenseReportId": {
+            "type": "string",
+            "description": "Bu ödemenin ilişkili olduğu masraf bildiriminin kimliği."
+        },
         "createdAt": {
           "type": "string",
           "description": "Ödeme talebinin ne zaman oluşturulduğunu gösteren zaman damgası.",
@@ -192,7 +200,6 @@
       "required": [
         "id",
         "requesterName",
-        "companyId",
         "companyName",
         "amount",
         "currency",
@@ -414,6 +421,40 @@
             "newBudget",
             "changedBy"
         ]
+    },
+    "ExpenseReport": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "Masraf Bildirimi",
+        "type": "object",
+        "description": "Bir çalışanın geri ödeme için gönderdiği masraf bildirimini temsil eder.",
+        "properties": {
+            "id": { "type": "string" },
+            "period": { "type": "string", "description": "Masraf dönemini belirtir (örn. 'Ocak 2024')." },
+            "items": { "type": "array", "items": { "$ref": "#/backend/entities/ExpenseItem" } },
+            "totalAmount": { "type": "number" },
+            "status": { "type": "string", "enum": ["pending", "approved", "paid", "rejected"] },
+            "requesterId": { "type": "string" },
+            "requesterName": { "type": "string" },
+            "createdAt": { "type": "string", "format": "date-time" },
+            "updatedAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["id", "period", "totalAmount", "status", "requesterId", "requesterName", "createdAt", "updatedAt"]
+    },
+    "ExpenseItem": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "Masraf Kalemi",
+        "type": "object",
+        "description": "Bir masraf bildirimindeki tek bir masraf kalemini (fiş/fatura) temsil eder.",
+        "properties": {
+            "id": { "type": "string" },
+            "date": { "type": "string", "format": "date" },
+            "receiptNo": { "type": "string" },
+            "vat": { "type": "number", "description": "KDV yüzdesi." },
+            "description": { "type": "string" },
+            "category": { "type": "string", "enum": ["Ulaşım", "Yakıt", "Yemek", "Temsil", "Otel", "Diğer"] },
+            "price": { "type": "number" }
+        },
+        "required": ["id", "date", "receiptNo", "category", "price"]
     }
   },
   "auth": {
@@ -579,8 +620,24 @@
             }
           ]
         }
+      },
+      {
+        "path": "/expenseReports/{reportId}",
+        "definition": {
+          "entityName": "ExpenseReport",
+          "schema": {
+            "$ref": "#/backend/entities/ExpenseReport"
+          },
+          "description": "Çalışanların masraf bildirimlerini saklar.",
+          "params": [
+            {
+              "name": "reportId",
+              "description": "Masraf bildiriminin benzersiz tanımlayıcısı."
+            }
+          ]
+        }
       }
     ],
-    "reasoning": "Firestore veri yapısı, 'CariÖdeme' uygulamasının firmaları, IBAN'ları, ödemeleri ve kullanıcıları yönetme gereksinimlerini desteklemek üzere tasarlanmıştır ve Yetkilendirme Bağımsızlığı, Niyetin Açıklığı ve DBAC (Veritabanı Tabanlı Erişim Kontrolü) ilkelerine bağlıdır. \n\n*Yetkilendirme Bağımsızlığı:*\n\n*   `payments` koleksiyonu, denormalize edilmiş `companyName` ve `requesterName` içerir. Bu, güvenlik kuralı değerlendirmesi sırasında `companies` veya `users` koleksiyonlarına `get()` çağrıları yapma ihtiyacını ortadan kaldırır, atomik işlemleri sağlar ve hiyerarşik yetkilendirme bağımlılıklarını önler.\n\n*Yapısal Ayrım:*\n\n*   Veriler, her biri homojen bir güvenlik duruşuna sahip `companies`, `payments`, `users` ve `departments` için ayrı koleksiyonlara ayrılmıştır. Bu, her koleksiyonun farklı bir erişim gereksinimleri kümesine sahip olması nedeniyle güvenlik kurallarını basitleştirir.\n\n*Erişim Modellemesi:*\n\n*   Kullanıcı verileri `/users/{uid}` altında saklanır ve kullanıcıya özgü veriler için yola dayalı sahiplik sağlar.\n\n*QAP'ler (Kurallar Filtre Değildir):*\n\n*   Verilerin farklı güvenlik gereksinimlerine sahip koleksiyonlara ayrılması, güvenli liste işlemlerini (QAP'ler) kolaylaştırır. Kurallar, yetkisiz verileri ifşa etmeden kullanıcı rollerine göre firmaların ve ödemelerin listelenmesine izin verecek şekilde yazılabilir.\n\n*Değişmezler:*\n\n*   Veri bütünlüğünü korumak ve kronolojik sıralamayı sağlamak için her belgeye zaman damgaları (`createdAt`, `updatedAt`) eklenmiştir. `payments` koleksiyonundaki `companyId` alanı, ödemelerin her zaman geçerli bir firmayla ilişkilendirilmesini sağlar."
+    "reasoning": "Firestore veri yapısı, 'CariÖdeme' uygulamasının firmaları, IBAN'ları, ödemeleri ve kullanıcıları yönetme gereksinimlerini desteklemek üzere tasarlanmıştır ve Yetkilendirme Bağımsızlığı, Niyetin Açıklığı ve DBAC (Veritabanı Tabanlı Erişim Kontrolü) ilkelerine bağlıdır. \n\n*Yetkilendirme Bağımsızlığı:*\n\n*   `payments` koleksiyonu, denormalize edilmiş `companyName` ve `requesterName` içerir. Bu, güvenlik kuralı değerlendirmesi sırasında `companies` veya `users` koleksiyonlarına `get()` çağrıları yapma ihtiyacını ortadan kaldırır, atomik işlemleri sağlar ve hiyerarşik yetkilendirme bağımlılıklarını önler.\n\n*Yapısal Ayrım:*\n\n*   Veriler, her biri homojen bir güvenlik duruşuna sahip `companies`, `payments`, `users`, `departments` ve `expenseReports` için ayrı koleksiyonlara ayrılmıştır. Bu, her koleksiyonun farklı bir erişim gereksinimleri kümesine sahip olması nedeniyle güvenlik kurallarını basitleştirir.\n\n*Erişim Modellemesi:*\n\n*   Kullanıcı verileri `/users/{uid}` altında saklanır ve kullanıcıya özgü veriler için yola dayalı sahiplik sağlar.\n\n*QAP'ler (Kurallar Filtre Değildir):*\n\n*   Verilerin farklı güvenlik gereksinimlerine sahip koleksiyonlara ayrılması, güvenli liste işlemlerini (QAP'ler) kolaylaştırır. Kurallar, yetkisiz verileri ifşa etmeden kullanıcı rollerine göre firmaların ve ödemelerin listelenmesine izin verecek şekilde yazılabilir.\n\n*Değişmezler:*\n\n*   Veri bütünlüğünü korumak ve kronolojik sıralamayı sağlamak için her belgeye zaman damgaları (`createdAt`, `updatedAt`) eklenmiştir. `payments` koleksiyonundaki `companyId` alanı, ödemelerin her zaman geçerli bir firmayla ilişkilendirilmesini sağlar."
   }
 }

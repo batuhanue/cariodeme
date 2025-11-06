@@ -12,6 +12,7 @@ import {
   CreditCard,
   PanelLeft,
   FileText,
+  Receipt,
 } from 'lucide-react';
 import { signOut as firebaseSignOut } from 'firebase/auth';
 import Image from 'next/image';
@@ -50,6 +51,7 @@ import { Notifications } from './notifications';
 const navItems = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Gösterge Paneli' },
   { href: '/payments', icon: CreditCard, label: 'Ödemeler' },
+  { href: '/expenses', icon: Receipt, label: 'Masraf Yönetimi' },
   { href: '/templates', icon: FileText, label: 'Ödeme Talimatları' },
   { href: '/companies', icon: Building, label: 'Firmalar' },
   { href: '/settings', icon: Settings, label: 'Ayarlar' },

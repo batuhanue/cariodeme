@@ -20,7 +20,7 @@ import {
 } from "firebase/firestore";
 import { initializeFirebase, errorEmitter, FirestorePermissionError } from "@/firebase";
 import { decodeCursor, encodeCursor } from "./pagination";
-import type { Payment, Company, Iban, PaymentStatus, BankAccount, PaymentTemplate, UserProfile, Role, Department, BudgetHistory } from "./types";
+import type { Payment, Company, Iban, PaymentStatus, BankAccount, PaymentTemplate, UserProfile, Role, Department, BudgetHistory, ExpenseReport } from "./types";
 import { setDocumentNonBlocking, addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
 import { getAuth, createUserWithEmailAndPassword } from "firebase/auth";
 
@@ -66,6 +66,8 @@ const paymentTemplateConverter = createConverter<PaymentTemplate>();
 const userProfileConverter = createConverter<UserProfile>();
 const departmentConverter = createConverter<Department>();
 const budgetHistoryConverter = createConverter<BudgetHistory>();
+const expenseReportConverter = createConverter<ExpenseReport>();
+
 
 // Payment Functions
 export async function createPayment(p: Omit<Payment, "id" | "createdAt" | "updatedAt">) {
@@ -506,5 +508,57 @@ export async function listCompanyBudgetHistory(companyId: string): Promise<Budge
     const historyRef = collection(db, 'companies', companyId, 'history');
     const q = query(historyRef, orderBy('changedAt', 'desc'));
     const snap = await getDocs(q.withConverter(budgetHistoryConverter));
+    return snap.docs.map(doc => doc.data());
+}
+
+// Expense Report Functions
+export async function createExpenseReport(report: Omit<ExpenseReport, 'id' | 'createdAt' | 'updatedAt' | 'status'>): Promise<string> {
+    const batch = writeBatch(db);
+
+    // 1. Create the ExpenseReport document
+    const expenseReportRef = doc(collection(db, 'expenseReports'));
+    const newReportData = {
+        ...report,
+        status: 'pending' as PaymentStatus,
+        createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
+    };
+    batch.set(expenseReportRef, newReportData);
+
+    // 2. Create a corresponding Payment document
+    const paymentRef = doc(collection(db, 'payments'));
+    const paymentData: Omit<Payment, 'id'| 'createdAt' | 'updatedAt'> = {
+        requesterId: report.requesterId,
+        requesterName: report.requesterName,
+        companyName: `${report.period} Masrafları`,
+        description: `${report.requesterName} - ${report.period} masraf bildirimi`,
+        amount: report.totalAmount,
+        currency: 'TRY',
+        dueDate: new Date(), // Due immediately
+        status: 'pending',
+        isExpense: true,
+        expenseReportId: expenseReportRef.id,
+    };
+    batch.set(paymentRef, {
+        ...paymentData,
+        createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
+    });
+
+    await batch.commit();
+    return expenseReportRef.id;
+}
+
+
+export async function listExpenseReports(opts: { userId?: string, isAdmin: boolean }): Promise<ExpenseReport[]> {
+    const reportsRef = collection(db, 'expenseReports');
+    const constraints: QueryConstraint[] = [orderBy('createdAt', 'desc')];
+
+    if (!opts.isAdmin && opts.userId) {
+        constraints.push(where('requesterId', '==', opts.userId));
+    }
+
+    const q = query(reportsRef, ...constraints);
+    const snap = await getDocs(q.withConverter(expenseReportConverter));
     return snap.docs.map(doc => doc.data());
 }
