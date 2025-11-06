@@ -4,7 +4,9 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
 import { ReactNode, useEffect } from 'react';
 import { Sidebar } from './sidebar';
-import { SidebarInset } from '@/components/ui/sidebar';
+import { SidebarInset, SidebarTrigger } from '@/components/ui/sidebar';
+import { Menu } from 'lucide-react';
+import { Button } from '../ui/button';
 
 export function MainLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -37,6 +39,14 @@ export function MainLayout({ children }: { children: ReactNode }) {
     <>
       <Sidebar />
       <SidebarInset>
+        <header className="sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6 md:hidden">
+          <SidebarTrigger asChild>
+              <Button size="icon" variant="outline">
+                  <Menu className="h-5 w-5" />
+                  <span className="sr-only">Toggle Menu</span>
+              </Button>
+          </SidebarTrigger>
+        </header>
         <div className="w-full max-w-6xl mx-auto p-4 md:p-6 lg:p-8">
             {children}
         </div>
