@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Trash2, PlusCircle, History, Scan, Loader2 } from 'lucide-react';
+import { Trash2, PlusCircle, History, Scan, Loader2, Camera } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
 import { createExpenseReport, listExpenseReports } from '@/lib/firestore';
@@ -22,6 +22,7 @@ import { format } from 'date-fns';
 import { processExpenseReceipt } from '@/ai/flows/expense-ocr-flow';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 
 const ExpenseItemSchema = z.object({
@@ -46,10 +47,16 @@ export default function ExpensesPage() {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [isOcrLoading, setOcrLoading] = useState(false);
-  const [ocrFile, setOcrFile] = useState<File | null>(null);
   const [isHistoryOpen, setHistoryOpen] = useState(false);
   const [pastReports, setPastReports] = useState<ExpenseReport[]>([]);
   const [isHistoryLoading, setHistoryLoading] = useState(false);
+  
+  // Camera Modal State
+  const [isCameraModalOpen, setCameraModalOpen] = useState(false);
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
 
   const form = useForm<FormValues>({
     resolver: zodResolver(ExpenseReportSchema),
@@ -72,6 +79,37 @@ export default function ExpensesPage() {
             .finally(() => setHistoryLoading(false));
     }
   }, [isHistoryOpen, user, userProfile?.role]);
+
+  // Effect to handle camera access when modal opens
+  useEffect(() => {
+    if (isCameraModalOpen) {
+      const getCameraPermission = async () => {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          setHasCameraPermission(true);
+          if (videoRef.current) {
+            videoRef.current.srcObject = stream;
+          }
+        } catch (error) {
+          console.error('Kamera erişim hatası:', error);
+          setHasCameraPermission(false);
+          toast({
+            variant: 'destructive',
+            title: 'Kamera Erişimi Reddedildi',
+            description: 'Bu özelliği kullanmak için lütfen tarayıcı ayarlarınızdan kamera izinlerini etkinleştirin.',
+          });
+        }
+      };
+      getCameraPermission();
+    } else {
+        // Stop camera stream when modal is closed
+        if (videoRef.current && videoRef.current.srcObject) {
+            const stream = videoRef.current.srcObject as MediaStream;
+            stream.getTracks().forEach(track => track.stop());
+            videoRef.current.srcObject = null;
+        }
+    }
+  }, [isCameraModalOpen, toast]);
 
   const totalAmount = form.watch('items').reduce((acc, item) => acc + (item.price || 0), 0);
 
@@ -104,19 +142,26 @@ export default function ExpensesPage() {
   const handleOcrFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (event.target.files && event.target.files[0]) {
       const file = event.target.files[0];
-      setOcrFile(file);
-      handleOcrScan(file);
+      handleProcessImage(file);
       event.target.value = ''; // Reset file input
     }
   };
 
-  const handleOcrScan = async (file: File) => {
+  const handleProcessImage = async (imageSource: File | string) => {
     setOcrLoading(true);
     try {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = async () => {
-        const base64Image = reader.result as string;
+        let base64Image: string;
+        if (typeof imageSource === 'string') {
+            base64Image = imageSource;
+        } else {
+            base64Image = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(imageSource);
+                reader.onload = () => resolve(reader.result as string);
+                reader.onerror = error => reject(error);
+            });
+        }
+        
         const result = await processExpenseReceipt({ receiptImage: base64Image });
         
         append({
@@ -124,20 +169,35 @@ export default function ExpensesPage() {
             receiptNo: result.receiptNo || '',
             vat: result.vat || 20,
             price: result.total || 0,
-            description: '', // User needs to fill this
-            category: 'Diğer', // User needs to select this
+            description: '', 
+            category: 'Diğer',
         }, { shouldFocus: true });
 
         toast({ title: "Fiş Okundu", description: "Fiş bilgileri forma eklendi. Lütfen açıklamayı ve kategoriyi kontrol edin." });
-      };
+      
     } catch (error) {
       console.error("OCR Hatası:", error);
       toast({ variant: 'destructive', title: "OCR Hatası", description: "Fiş taranamadı. Lütfen bilgileri manuel olarak girin." });
     } finally {
       setOcrLoading(false);
-      setOcrFile(null);
+      setCameraModalOpen(false); // Close camera modal if open
     }
   };
+
+  const handleCaptureAndScan = () => {
+    if (videoRef.current && canvasRef.current) {
+        const video = videoRef.current;
+        const canvas = canvasRef.current;
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const context = canvas.getContext('2d');
+        if (context) {
+            context.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
+            const dataUri = canvas.toDataURL('image/png');
+            handleProcessImage(dataUri);
+        }
+    }
+  }
   
   const getStatusVariant = (status: PaymentStatus) => {
     switch (status) {
@@ -204,9 +264,52 @@ export default function ExpensesPage() {
                     </div>
                 </DialogContent>
             </Dialog>
+
+            <Dialog open={isCameraModalOpen} onOpenChange={setCameraModalOpen}>
+                <DialogTrigger asChild>
+                     <Button variant="outline" disabled={isOcrLoading}>
+                        {isOcrLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Camera className="mr-2 h-4 w-4" />}
+                        Kamera ile Tara
+                    </Button>
+                </DialogTrigger>
+                <DialogContent className='max-w-xl'>
+                     <DialogHeader>
+                        <DialogTitle>Kamera ile Fiş Tara</DialogTitle>
+                        <DialogDescription>Fişinizi kameraya net bir şekilde gösterin ve "Çek ve Tara" butonuna basın.</DialogDescription>
+                    </DialogHeader>
+                    <div className='my-4'>
+                        {hasCameraPermission === false ? (
+                             <Alert variant="destructive">
+                                <AlertTitle>Kamera Erişimi Gerekli</AlertTitle>
+                                <AlertDescription>
+                                    Lütfen bu özelliği kullanmak için kamera erişimine izin verin.
+                                </AlertDescription>
+                            </Alert>
+                        ) : (
+                            <div className='relative'>
+                                 <video ref={videoRef} className="w-full aspect-video rounded-md bg-muted" autoPlay playsInline muted />
+                                 <canvas ref={canvasRef} className='hidden'/>
+                                 {hasCameraPermission === null && (
+                                     <div className='absolute inset-0 flex items-center justify-center bg-black/50 rounded-md'>
+                                         <Loader2 className='h-8 w-8 animate-spin text-white'/>
+                                     </div>
+                                 )}
+                            </div>
+                        )}
+                    </div>
+                    <DialogFooter>
+                        <Button variant="secondary" onClick={() => setCameraModalOpen(false)}>Vazgeç</Button>
+                        <Button onClick={handleCaptureAndScan} disabled={!hasCameraPermission || isOcrLoading}>
+                           {isOcrLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Camera className="mr-2 h-4 w-4" />}
+                           Çek ve Tara
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
             <Button onClick={() => document.getElementById('ocr-input')?.click()} disabled={isOcrLoading}>
               {isOcrLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Scan className="mr-2 h-4 w-4" />}
-              Fiş Tara
+              Fiş Yükle
             </Button>
             <input type="file" id="ocr-input" accept="image/*" className="hidden" onChange={handleOcrFileChange} />
         </div>
