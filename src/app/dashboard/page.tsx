@@ -322,16 +322,16 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <h1 className="text-3xl font-bold">Gösterge Paneli</h1>
-        <div className="flex items-center gap-2">
+        <div className="flex w-full md:w-auto items-center gap-2">
            <Popover>
             <PopoverTrigger asChild>
               <Button
                 id="date"
                 variant={"outline"}
                 className={cn(
-                  "w-[300px] justify-start text-left font-normal",
+                  "w-full md:w-[300px] justify-start text-left font-normal",
                   !date && "text-muted-foreground"
                 )}
               >
@@ -563,12 +563,12 @@ export default function Dashboard() {
                    ) : (
                         <>
                         <DialogHeader>
-                            <div className="flex items-center justify-between">
+                            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                                 <div>
                                     <DialogTitle>Tüm Banka Toplamları</DialogTitle>
                                     <DialogDescription>Bankalara göre tamamlanmış ödemelerin tam listesi. Detayları görmek için bir satıra tıklayın.</DialogDescription>
                                 </div>
-                                <Button variant="outline" onClick={handleExportBankTotals}>
+                                <Button variant="outline" onClick={handleExportBankTotals} className="w-full sm:w-auto">
                                     <Download className="mr-2 h-4 w-4" />
                                     Excel'e Aktar
                                 </Button>

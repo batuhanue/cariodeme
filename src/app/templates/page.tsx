@@ -3,7 +3,7 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { listPaymentTemplates, createPaymentFromTemplate, deletePaymentTemplate } from "@/lib/firestore";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PlusCircle, Send, Pencil, Trash2 } from "lucide-react";
 import type { PaymentTemplate } from "@/lib/types";
@@ -63,10 +63,10 @@ function PaymentTemplatesPageContent() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <h1 className="text-3xl font-bold">Ödeme Talimatları</h1>
         <Link href="/templates/new" passHref>
-          <Button>
+          <Button className="w-full md:w-auto">
             <PlusCircle className="mr-2 h-4 w-4" />
             Yeni Talimat
           </Button>
@@ -78,7 +78,8 @@ function PaymentTemplatesPageContent() {
           <CardTitle>Kayıtlı Talimatlar</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto">
+          {/* Desktop Table View */}
+          <div className="hidden md:block">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -86,7 +87,7 @@ function PaymentTemplatesPageContent() {
                   <TableHead>Firma</TableHead>
                   <TableHead>Açıklama</TableHead>
                   <TableHead className="text-right">Tutar</TableHead>
-                  <TableHead><span className="sr-only">İşlemler</span></TableHead>
+                  <TableHead className="w-[300px] text-right">İşlemler</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -132,6 +133,45 @@ function PaymentTemplatesPageContent() {
                 )}
               </TableBody>
             </Table>
+          </div>
+          {/* Mobile Card View */}
+           <div className="block md:hidden">
+            <div className="space-y-4">
+              {loading ? (
+                Array.from({ length: 3 }).map((_, i) => (
+                  <Card key={i}><CardContent className="p-4"><div className="h-28 animate-pulse bg-muted rounded-md" /></CardContent></Card>
+                ))
+              ) : templates.length > 0 ? (
+                  templates.map(t => (
+                    <Card key={t.id}>
+                        <CardHeader>
+                            <CardTitle className="text-base">{t.templateName}</CardTitle>
+                            <CardDescription>{t.companyName}</CardDescription>
+                        </CardHeader>
+                        <CardContent className="text-sm space-y-2">
+                             <p className="font-bold text-lg">{t.amount.toLocaleString("tr-TR", { style: "currency", currency: "TRY" })}</p>
+                             <p>{t.description || "Açıklama yok"}</p>
+                        </CardContent>
+                        <CardFooter className="flex flex-col gap-2">
+                            <Button variant="secondary" className="w-full" onClick={() => handleSendForApproval(t)} disabled={sending === t.id}>
+                                <Send className="mr-2 h-4 w-4" />
+                                {sending === t.id ? 'Gönderiliyor...' : 'Onaya Gönder'}
+                            </Button>
+                            <div className="flex w-full gap-2">
+                                <Button asChild variant="outline" className="w-full">
+                                    <Link href={`/templates/${t.id}`}><Pencil className="mr-2 h-4 w-4" /> Düzenle</Link>
+                                </Button>
+                                <Button variant="destructive" className="w-full" onClick={() => handleDelete(t.id)}>
+                                    <Trash2 className="mr-2 h-4 w-4" /> Sil
+                                </Button>
+                            </div>
+                        </CardFooter>
+                    </Card>
+                  ))
+              ) : (
+                <div className="text-center p-8 text-muted-foreground">Henüz ödeme talimatı oluşturulmamış.</div>
+              )}
+            </div>
           </div>
         </CardContent>
       </Card>

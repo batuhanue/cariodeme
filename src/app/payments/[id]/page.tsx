@@ -139,10 +139,10 @@ export default function PaymentDetailPage({ params }: { params: { id: string } }
 
   return (
     <div className="space-y-6">
-       <div className="flex items-center justify-between">
+       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <h1 className="text-3xl font-bold">Ödemeyi Düzenle</h1>
-            <div className="flex gap-2">
-                <Button variant="outline" onClick={() => handleExport('pdf')}><Download className="mr-2 h-4 w-4" /> PDF Olarak Dışa Aktar</Button>
+            <div className="flex w-full sm:w-auto gap-2">
+                <Button variant="outline" onClick={() => handleExport('pdf')} className="w-full sm:w-auto"><Download className="mr-2 h-4 w-4" /> PDF Olarak Dışa Aktar</Button>
             </div>
        </div>
 
@@ -261,11 +261,9 @@ export default function PaymentDetailPage({ params }: { params: { id: string } }
                 )} />
               </div>
             </CardContent>
-            <CardFooter className="flex justify-between">
-                <div className="flex gap-2">
-                    <Button type="submit" disabled={isLoading}>{isLoading ? 'Kaydediliyor...' : 'Değişiklikleri Kaydet'}</Button>
-                    <Button variant="ghost" asChild><Link href="/payments">İptal</Link></Button>
-                </div>
+            <CardFooter className="flex flex-col sm:flex-row justify-start gap-2">
+                <Button type="submit" disabled={isLoading} className="w-full sm:w-auto">{isLoading ? 'Kaydediliyor...' : 'Değişiklikleri Kaydet'}</Button>
+                <Button variant="ghost" asChild className="w-full sm:w-auto"><Link href="/payments">İptal</Link></Button>
             </CardFooter>
           </Card>
         </form>

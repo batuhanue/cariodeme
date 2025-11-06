@@ -174,7 +174,7 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
     <div className="space-y-6">
       <h1 className="text-3xl font-bold">{company.name}</h1>
       <Tabs defaultValue="details">
-        <TabsList>
+        <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="details">Firma Detayları</TabsTrigger>
           <TabsTrigger value="ibans">IBAN'lar</TabsTrigger>
         </TabsList>
@@ -242,9 +242,9 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
                     <FormField control={companyForm.control} name="address" render={({ field }) => ( <FormItem className="md:col-span-2"><FormLabel>Adres</FormLabel><FormControl><Textarea {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                   </div>
                 </CardContent>
-                <CardFooter className="flex gap-2">
-                  <Button type="submit" disabled={isLoading}>{isLoading ? 'Kaydediliyor...' : 'Değişiklikleri Kaydet'}</Button>
-                  <Button variant="ghost" asChild><Link href="/companies">Listeye Geri Dön</Link></Button>
+                <CardFooter className="flex flex-col sm:flex-row gap-2">
+                  <Button type="submit" disabled={isLoading} className="w-full sm:w-auto">{isLoading ? 'Kaydediliyor...' : 'Değişiklikleri Kaydet'}</Button>
+                  <Button variant="ghost" asChild className="w-full sm:w-auto"><Link href="/companies">Listeye Geri Dön</Link></Button>
                 </CardFooter>
               </Card>
             </form>
@@ -253,11 +253,11 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
         <TabsContent value="ibans">
           <Card>
             <CardHeader>
-                <div className="flex justify-between items-center">
+                <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
                     <CardTitle>Banka Hesapları (IBAN)</CardTitle>
                     <Dialog open={isIbanDialogOpen} onOpenChange={setIbanDialogOpen}>
                         <DialogTrigger asChild>
-                            <Button size="sm"><PlusCircle className="mr-2 h-4 w-4"/> IBAN Ekle</Button>
+                            <Button size="sm" className="w-full sm:w-auto"><PlusCircle className="mr-2 h-4 w-4"/> IBAN Ekle</Button>
                         </DialogTrigger>
                         <DialogContent>
                             <DialogHeader><DialogTitle>Yeni IBAN</DialogTitle></DialogHeader>
@@ -280,8 +280,8 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
                   <TableRow>
                     <TableHead>Banka Adı</TableHead>
                     <TableHead>IBAN</TableHead>
-                    <TableHead>Hesap No</TableHead>
-                    <TableHead>Şube</TableHead>
+                    <TableHead className="hidden sm:table-cell">Hesap No</TableHead>
+                    <TableHead className="hidden sm:table-cell">Şube</TableHead>
                     <TableHead><span className="sr-only">İşlemler</span></TableHead>
                   </TableRow>
                 </TableHeader>
@@ -290,8 +290,8 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
                     <TableRow key={iban.id}>
                       <TableCell>{iban.bankName}</TableCell>
                       <TableCell className="font-mono">{iban.iban}</TableCell>
-                      <TableCell>{iban.accountNumber || "—"}</TableCell>
-                      <TableCell>{iban.branch || "—"}</TableCell>
+                      <TableCell className="hidden sm:table-cell">{iban.accountNumber || "—"}</TableCell>
+                      <TableCell className="hidden sm:table-cell">{iban.branch || "—"}</TableCell>
                       <TableCell className="text-right">
                         <Button variant="ghost" size="icon" onClick={() => handleDeleteIban(iban.id)}>
                             <Trash2 className="h-4 w-4" />

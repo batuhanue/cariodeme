@@ -6,7 +6,7 @@ import { listCompanies } from "@/lib/firestore";
 import { Pager } from "@/components/pagination";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PlusCircle, Search } from "lucide-react";
 import type { Company } from "@/lib/types";
@@ -42,10 +42,10 @@ function CompaniesPageContent() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <h1 className="text-3xl font-bold">Firmalar</h1>
         <Link href="/companies/new" passHref>
-          <Button>
+          <Button className="w-full md:w-auto">
             <PlusCircle className="mr-2 h-4 w-4" />
             Yeni Firma
           </Button>
@@ -68,7 +68,8 @@ function CompaniesPageContent() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto">
+          {/* Desktop Table View */}
+          <div className="hidden md:block">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -109,6 +110,36 @@ function CompaniesPageContent() {
                 )}
               </TableBody>
             </Table>
+          </div>
+          {/* Mobile Card View */}
+          <div className="block md:hidden">
+            <div className="space-y-4">
+              {loading ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <Card key={i}><CardContent className="p-4"><div className="h-24 animate-pulse bg-muted rounded-md" /></CardContent></Card>
+                ))
+              ) : rows.length > 0 ? (
+                  rows.map(c => (
+                    <Card key={c.id}>
+                        <CardHeader>
+                            <CardTitle>{c.name}</CardTitle>
+                            <CardDescription>Kod: {c.code}</CardDescription>
+                        </CardHeader>
+                        <CardContent className="text-sm space-y-2">
+                             <p><strong>E-posta:</strong> {c.email || "—"}</p>
+                             <p><strong>Telefon:</strong> {c.phone || "—"}</p>
+                        </CardContent>
+                        <CardFooter>
+                            <Button asChild variant="secondary" className="w-full">
+                                <Link href={`/companies/${c.id}`}>Detayları Görüntüle</Link>
+                            </Button>
+                        </CardFooter>
+                    </Card>
+                  ))
+              ) : (
+                <div className="text-center p-8 text-muted-foreground">Firma bulunamadı.</div>
+              )}
+            </div>
           </div>
         </CardContent>
       </Card>

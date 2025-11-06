@@ -193,9 +193,9 @@ export default function NewPaymentPage() {
                 )} />
               </div>
             </CardContent>
-            <CardFooter className="flex gap-2">
-              <Button type="submit" disabled={isLoading}>{isLoading ? 'Kaydediliyor...' : 'Ödemeyi Kaydet'}</Button>
-              <Button variant="ghost" asChild>
+            <CardFooter className="flex flex-col sm:flex-row gap-2">
+              <Button type="submit" disabled={isLoading} className="w-full sm:w-auto">{isLoading ? 'Kaydediliyor...' : 'Ödemeyi Kaydet'}</Button>
+              <Button variant="ghost" asChild className="w-full sm:w-auto">
                 <Link href="/payments">İptal</Link>
               </Button>
             </CardFooter>

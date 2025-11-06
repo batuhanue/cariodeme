@@ -239,9 +239,9 @@ export default function NewPaymentTemplatePage() {
                     )}
                  </div>
             </CardContent>
-             <CardFooter className="flex gap-2">
-              <Button type="submit" disabled={isLoading}>{isLoading ? 'Kaydediliyor...' : 'Talimatı Kaydet'}</Button>
-              <Button variant="ghost" asChild>
+             <CardFooter className="flex flex-col sm:flex-row gap-2">
+              <Button type="submit" disabled={isLoading} className="w-full sm:w-auto">{isLoading ? 'Kaydediliyor...' : 'Talimatı Kaydet'}</Button>
+              <Button variant="ghost" asChild className="w-full sm:w-auto">
                 <Link href="/templates">İptal</Link>
               </Button>
             </CardFooter>
@@ -251,5 +251,3 @@ export default function NewPaymentTemplatePage() {
     </div>
   );
 }
-
-    

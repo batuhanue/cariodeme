@@ -222,11 +222,11 @@ export default function ExpensesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <h1 className="text-3xl font-bold">Masraf Yönetimi</h1>
-        <div className='flex items-center gap-2'>
+        <div className='flex flex-col sm:flex-row items-center gap-2 w-full md:w-auto'>
             <Dialog open={isHistoryOpen} onOpenChange={setHistoryOpen}>
-                <DialogTrigger asChild><Button variant="outline"><History className="mr-2 h-4 w-4" /> Geçmiş</Button></DialogTrigger>
+                <DialogTrigger asChild><Button variant="outline" className="w-full"><History className="mr-2 h-4 w-4" /> Geçmiş</Button></DialogTrigger>
                 <DialogContent className="max-w-4xl">
                     <DialogHeader>
                         <DialogTitle>Masraf Bildirim Geçmişi</DialogTitle>
@@ -267,7 +267,7 @@ export default function ExpensesPage() {
 
             <Dialog open={isCameraModalOpen} onOpenChange={setCameraModalOpen}>
                 <DialogTrigger asChild>
-                     <Button variant="outline" disabled={isOcrLoading}>
+                     <Button variant="outline" disabled={isOcrLoading} className="w-full">
                         {isOcrLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Camera className="mr-2 h-4 w-4" />}
                         Kamera ile Tara
                     </Button>
@@ -307,7 +307,7 @@ export default function ExpensesPage() {
                 </DialogContent>
             </Dialog>
 
-            <Button onClick={() => document.getElementById('ocr-input')?.click()} disabled={isOcrLoading}>
+            <Button className="w-full" onClick={() => document.getElementById('ocr-input')?.click()} disabled={isOcrLoading}>
               {isOcrLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Scan className="mr-2 h-4 w-4" />}
               Fiş Yükle
             </Button>
@@ -322,7 +322,7 @@ export default function ExpensesPage() {
                     control={form.control}
                     name="period"
                     render={({ field }) => (
-                        <FormItem className='max-w-xs'>
+                        <FormItem className='w-full md:max-w-xs'>
                         <FormLabel>Masraf Dönemi</FormLabel>
                         <FormControl>
                             <Input {...field} placeholder="Örn: Ocak 2024" />
@@ -333,63 +333,65 @@ export default function ExpensesPage() {
                 />
             </CardHeader>
             <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-[150px]">Tarih</TableHead>
-                    <TableHead>Fiş No</TableHead>
-                    <TableHead className="w-[100px]">KDV (%)</TableHead>
-                    <TableHead>Açıklama</TableHead>
-                    <TableHead className="w-[180px]">Kategori</TableHead>
-                    <TableHead className="text-right">Tutar</TableHead>
-                    <TableHead className="w-[50px]"><span className="sr-only">Sil</span></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {fields.map((field, index) => (
-                    <TableRow key={field.id}>
-                      <TableCell>
-                        <FormField control={form.control} name={`items.${index}.date`} render={({ field }) => (
-                           <Popover>
-                            <PopoverTrigger asChild>
-                              <Button variant="outline" className={cn('w-full justify-start text-left font-normal', !field.value && 'text-muted-foreground')}>
-                                {field.value ? format(field.value, 'dd.MM.yyyy') : <span>Tarih seç</span>}
-                              </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent>
-                          </Popover>
-                        )} />
-                      </TableCell>
-                      <TableCell><FormField control={form.control} name={`items.${index}.receiptNo`} render={({ field }) => <Input {...field} />} /></TableCell>
-                      <TableCell><FormField control={form.control} name={`items.${index}.vat`} render={({ field }) => <Input type="number" {...field} />} /></TableCell>
-                      <TableCell><FormField control={form.control} name={`items.${index}.description`} render={({ field }) => <Input {...field} />} /></TableCell>
-                      <TableCell>
-                        <FormField control={form.control} name={`items.${index}.category`} render={({ field }) => (
-                           <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
-                            <SelectContent>{categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
-                          </Select>
-                        )} />
-                      </TableCell>
-                      <TableCell><FormField control={form.control} name={`items.${index}.price`} render={({ field }) => <Input type="number" className="text-right" {...field} />} /></TableCell>
-                      <TableCell>
-                        <Button variant="ghost" size="icon" onClick={() => remove(index)} disabled={fields.length <= 1}>
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </TableCell>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-[150px]">Tarih</TableHead>
+                      <TableHead>Fiş No</TableHead>
+                      <TableHead className="w-[100px]">KDV (%)</TableHead>
+                      <TableHead>Açıklama</TableHead>
+                      <TableHead className="w-[180px]">Kategori</TableHead>
+                      <TableHead className="text-right">Tutar</TableHead>
+                      <TableHead className="w-[50px]"><span className="sr-only">Sil</span></TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {fields.map((field, index) => (
+                      <TableRow key={field.id}>
+                        <TableCell>
+                          <FormField control={form.control} name={`items.${index}.date`} render={({ field }) => (
+                            <Popover>
+                              <PopoverTrigger asChild>
+                                <Button variant="outline" className={cn('w-full justify-start text-left font-normal', !field.value && 'text-muted-foreground')}>
+                                  {field.value ? format(field.value, 'dd.MM.yyyy') : <span>Tarih seç</span>}
+                                </Button>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent>
+                            </Popover>
+                          )} />
+                        </TableCell>
+                        <TableCell><FormField control={form.control} name={`items.${index}.receiptNo`} render={({ field }) => <Input {...field} />} /></TableCell>
+                        <TableCell><FormField control={form.control} name={`items.${index}.vat`} render={({ field }) => <Input type="number" {...field} />} /></TableCell>
+                        <TableCell><FormField control={form.control} name={`items.${index}.description`} render={({ field }) => <Input {...field} />} /></TableCell>
+                        <TableCell>
+                          <FormField control={form.control} name={`items.${index}.category`} render={({ field }) => (
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                              <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                              <SelectContent>{categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                            </Select>
+                          )} />
+                        </TableCell>
+                        <TableCell><FormField control={form.control} name={`items.${index}.price`} render={({ field }) => <Input type="number" className="text-right" {...field} />} /></TableCell>
+                        <TableCell>
+                          <Button variant="ghost" size="icon" onClick={() => remove(index)} disabled={fields.length <= 1}>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
               <Button type="button" variant="outline" size="sm" className="mt-4" onClick={() => append({ date: new Date(), receiptNo: '', vat: 20, description: '', category: 'Diğer', price: 0 })}>
                 <PlusCircle className="mr-2 h-4 w-4" /> Satır Ekle
               </Button>
             </CardContent>
-            <CardFooter className="flex justify-between items-center">
-              <div className="text-xl font-bold">
+            <CardFooter className="flex flex-col md:flex-row justify-between items-center gap-4">
+              <div className="text-xl font-bold text-center md:text-left">
                 Toplam Ödenek: <span className="font-mono">{totalAmount.toLocaleString('tr-TR', { style: 'currency', currency: 'TRY' })}</span>
               </div>
-              <Button type="submit" disabled={isLoading}>{isLoading ? 'Gönderiliyor...' : 'Masraf Bildirimini Onaya Gönder'}</Button>
+              <Button type="submit" disabled={isLoading} className="w-full md:w-auto">{isLoading ? 'Gönderiliyor...' : 'Masraf Bildirimini Onaya Gönder'}</Button>
             </CardFooter>
           </Card>
         </form>

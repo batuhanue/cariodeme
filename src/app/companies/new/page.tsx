@@ -208,9 +208,9 @@ export default function NewCompanyPage() {
             </CardContent>
           </Card>
 
-          <div className="flex gap-2">
-            <Button type="submit" disabled={isLoading}>{isLoading ? 'Kaydediliyor...' : 'Firmayı Kaydet'}</Button>
-            <Button variant="ghost" asChild>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <Button type="submit" disabled={isLoading} className="w-full sm:w-auto">{isLoading ? 'Kaydediliyor...' : 'Firmayı Kaydet'}</Button>
+            <Button variant="ghost" asChild className="w-full sm:w-auto">
               <Link href="/companies">İptal</Link>
             </Button>
           </div>
@@ -219,5 +219,3 @@ export default function NewCompanyPage() {
     </div>
   );
 }
-
-    

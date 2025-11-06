@@ -6,7 +6,7 @@ import { listPayments, listBankAccounts, listCompanies } from "@/lib/firestore";
 import { Pager } from "@/components/pagination";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardFooter, CardDescription, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { PlusCircle, Download } from "lucide-react";
@@ -133,16 +133,16 @@ function PaymentsPageContent() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <h1 className="text-3xl font-bold">Ödemeler</h1>
-        <div className="flex gap-2">
-            <Link href="/payments/new" passHref>
-            <Button>
+        <div className="flex flex-col sm:flex-row w-full md:w-auto gap-2">
+            <Link href="/payments/new" passHref className="w-full">
+            <Button className="w-full">
                 <PlusCircle className="mr-2 h-4 w-4" />
                 Yeni Ödeme
             </Button>
             </Link>
-            <Button variant="outline" onClick={handleExport} disabled={exporting}>
+            <Button variant="outline" onClick={handleExport} disabled={exporting} className="w-full">
                 <Download className="mr-2 h-4 w-4" />
                 {exporting ? "Aktarılıyor..." : "Excel'e Aktar"}
             </Button>
@@ -151,9 +151,9 @@ function PaymentsPageContent() {
       
       <Card>
         <CardHeader>
-          <div className="flex flex-col md:flex-row items-center gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:flex md:flex-row items-center gap-2">
             <Select value={requesterName} onValueChange={(value) => handleFilterChange('requesterName', value)}>
-              <SelectTrigger className="w-full md:w-48">
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="Tüm Talep Edenler" />
               </SelectTrigger>
               <SelectContent>
@@ -164,7 +164,7 @@ function PaymentsPageContent() {
               </SelectContent>
             </Select>
              <Select value={companyId} onValueChange={(value) => handleFilterChange('companyId', value)}>
-              <SelectTrigger className="w-full md:w-48">
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="Tüm Firmalar" />
               </SelectTrigger>
               <SelectContent>
@@ -175,7 +175,7 @@ function PaymentsPageContent() {
               </SelectContent>
             </Select>
             <Select value={status} onValueChange={(value) => handleFilterChange('status', value)}>
-              <SelectTrigger className="w-full md:w-40">
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="Tüm Durumlar" />
               </SelectTrigger>
               <SelectContent>
@@ -187,7 +187,7 @@ function PaymentsPageContent() {
               </SelectContent>
             </Select>
             <Select value={bank} onValueChange={(value) => handleFilterChange('bank', value)}>
-              <SelectTrigger className="w-full md:w-40">
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="Tüm Bankalar" />
               </SelectTrigger>
               <SelectContent>
@@ -200,7 +200,8 @@ function PaymentsPageContent() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto">
+          {/* Desktop Table View */}
+          <div className="hidden md:block">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -245,6 +246,42 @@ function PaymentsPageContent() {
                 )}
               </TableBody>
             </Table>
+          </div>
+          {/* Mobile Card View */}
+          <div className="block md:hidden">
+            <div className="space-y-4">
+              {loading ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <Card key={i}><CardContent className="p-4"><div className="h-32 animate-pulse bg-muted rounded-md" /></CardContent></Card>
+                ))
+              ) : rows.length > 0 ? (
+                  rows.map(r => (
+                    <Card key={r.id}>
+                        <CardHeader>
+                            <div className="flex justify-between items-start">
+                                <div>
+                                    <CardTitle className="text-base">{r.companyName}</CardTitle>
+                                    <CardDescription>Talep: {r.requesterName}</CardDescription>
+                                </div>
+                                <Badge variant={getStatusVariant(r.status)} className="capitalize">{getStatusText(r.status)}</Badge>
+                            </div>
+                        </CardHeader>
+                        <CardContent className="text-sm space-y-2">
+                             <p className="font-bold text-lg">{r.amount.toLocaleString("tr-TR", { style: "currency", currency: "TRY" })}</p>
+                             <p><strong>Vade:</strong> {new Date(r.dueDate).toLocaleDateString()}</p>
+                             <p><strong>Banka:</strong> {r.bankName ?? "—"}</p>
+                        </CardContent>
+                        <CardFooter>
+                            <Button asChild variant="secondary" className="w-full">
+                                <Link href={`/payments/${r.id}`}>Detayları Görüntüle</Link>
+                            </Button>
+                        </CardFooter>
+                    </Card>
+                  ))
+              ) : (
+                <div className="text-center p-8 text-muted-foreground">Ödeme bulunamadı.</div>
+              )}
+            </div>
           </div>
         </CardContent>
       </Card>
