@@ -22,8 +22,9 @@ export type ExpenseReceiptInput = z.infer<typeof ExpenseReceiptInputSchema>;
 const ExpenseReceiptOutputSchema = z.object({
   date: z.string().optional().describe('The date of the transaction in YYYY-MM-DD format.'),
   receiptNo: z.string().optional().describe('The receipt or invoice number (Fiş No).'),
-  vat: z.number().optional().describe('The VAT (KDV) percentage.'),
-  total: z.number().optional().describe('The final total amount of the receipt.'),
+  vat: z.number().optional().describe('The VAT (KDV) percentage. If not directly present, calculate it.'),
+  vatAmount: z.number().optional().describe('The monetary amount of VAT (KDV Tutarı).'),
+  total: z.number().optional().describe('The final total amount of the receipt (Genel Toplam or Toplam).'),
 });
 export type ExpenseReceiptOutput = z.infer<typeof ExpenseReceiptOutputSchema>;
 
@@ -36,13 +37,18 @@ const expenseOcrPrompt = ai.definePrompt({
   input: {schema: ExpenseReceiptInputSchema},
   output: {schema: ExpenseReceiptOutputSchema},
   prompt: `You are an expert OCR system for Turkish receipts. Analyze the provided receipt image and extract the following information.
-  
-- Date: Find the transaction date.
-- Receipt No: Find the receipt number ('Fiş No').
-- VAT: Find the VAT percentage ('KDV %').
-- Total: Find the total amount ('TOPLAM').
 
-Return the data in the specified JSON format. If a field cannot be found, omit it.
+- Date (Tarih): Find the transaction date.
+- Receipt No (Fiş No): Find the receipt or invoice number.
+- Total (Toplam / Genel Toplam): Find the final total amount.
+- VAT Amount (KDV Tutarı): Find the monetary amount of the VAT.
+- VAT Percentage (KDV %): Find the VAT percentage. It often has a '%' sign next to it.
+
+**Calculation Logic:**
+- If you can find the VAT percentage directly (e.g., "KDV %8"), use that value for the 'vat' field.
+- If you CANNOT find the VAT percentage directly, but you can find the 'Total' and 'VAT Amount', you MUST calculate the percentage. The formula is: (vatAmount / (total - vatAmount)) * 100. Round the result to the nearest whole number and use it for the 'vat' field.
+
+Return the data in the specified JSON format. If a field cannot be found or calculated, omit it.
 
 Image to process: {{media url=receiptImage}}`,
 });
