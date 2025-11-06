@@ -181,7 +181,13 @@ export default function Dashboard() {
     if (!data) return [];
     const monthNames = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
     const monthlyTotals = Array.from({ length: 12 }, () => 0);
-    const paymentsToConsider = data.allPayments.filter(p => p.status === 'paid' || p.status === 'approved');
+    
+    let paymentsToConsider = data.allPayments;
+    if (statusFilter !== 'all') {
+        paymentsToConsider = paymentsToConsider.filter(p => p.status === statusFilter);
+    } else {
+        paymentsToConsider = paymentsToConsider.filter(p => p.status === 'paid' || p.status === 'approved');
+    }
 
     paymentsToConsider.forEach(payment => {
         const month = getMonth(new Date(payment.createdAt));
@@ -192,13 +198,19 @@ export default function Dashboard() {
         month: monthName,
         total: monthlyTotals[index],
     }));
-  }, [data]);
+  }, [data, statusFilter]);
 
   const departmentChartData = useMemo(() => {
     if (!data?.departments || !data?.allPayments) return [];
 
     const departmentSpend = new Map<string, number>();
-    const paymentsToConsider = data.allPayments.filter(p => p.status === 'paid' || p.status === 'approved');
+    
+    let paymentsToConsider = data.allPayments;
+    if (statusFilter !== 'all') {
+        paymentsToConsider = paymentsToConsider.filter(p => p.status === statusFilter);
+    } else {
+        paymentsToConsider = paymentsToConsider.filter(p => p.status === 'paid' || p.status === 'approved');
+    }
 
     paymentsToConsider.forEach(payment => {
         if(payment.department) {
@@ -212,7 +224,7 @@ export default function Dashboard() {
         bütçe: dept.budget,
         harcama: departmentSpend.get(dept.name) || 0,
     }));
-  }, [data]);
+  }, [data, statusFilter]);
   
 
   useEffect(() => {
@@ -457,8 +469,8 @@ export default function Dashboard() {
                 <YAxis width={80} tickFormatter={(value) => formatTRY(value)} />
                 <Tooltip content={<ChartTooltipContent />} />
                 <Legend />
-                <Bar dataKey="bütçe" fill="var(--color-bütçe)" radius={4} stackId="a" />
-                <Bar dataKey="harcama" fill="var(--color-harcama)" radius={4} stackId="a" />
+                <Bar dataKey="bütçe" fill="var(--color-bütçe)" radius={4} barSize={30} />
+                <Bar dataKey="harcama" fill="var(--color-harcama)" radius={4} barSize={15} />
               </BarChart>
             </ChartContainer>
           </CardContent>
