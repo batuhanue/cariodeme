@@ -10,7 +10,7 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
-export const ExpenseReceiptInputSchema = z.object({
+const ExpenseReceiptInputSchema = z.object({
   receiptImage: z
     .string()
     .describe(
@@ -19,7 +19,7 @@ export const ExpenseReceiptInputSchema = z.object({
 });
 export type ExpenseReceiptInput = z.infer<typeof ExpenseReceiptInputSchema>;
 
-export const ExpenseReceiptOutputSchema = z.object({
+const ExpenseReceiptOutputSchema = z.object({
   date: z.string().optional().describe('The date of the transaction in YYYY-MM-DD format.'),
   receiptNo: z.string().optional().describe('The receipt or invoice number (Fiş No).'),
   vat: z.number().optional().describe('The VAT (KDV) percentage.'),
